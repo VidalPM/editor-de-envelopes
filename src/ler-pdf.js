@@ -75,9 +75,9 @@ function agruparIguais(figs){
   var G=[];figs.forEach(function(f){var mn=255;for(var i=0;i<256;i++) mn=Math.min(mn,f.marca[i]);if(mn>248){f.fora=true;return;}
     var g=G.filter(function(g){return igual(g[0],f);})[0];if(g) g.push(f);else G.push([f]);});return G;
 }
-/* logotipo: imagem ao lado do nome da igreja no cabeçalho, antes de qualquer pessoa */
+/* logotipo: imagem ao lado do nome da igreja no cabeçalho, antes de qualquer pessoa (endereço e cidade, centrados embaixo do nome da igreja, não contam) */
 var RE_IGREJA=/^(IGREJA|ASSEMBL[ÉE]IA)\b/i;
-function semLogotipo(pagina){var topo=pagina.segs.filter(function(s){return RE_IGREJA.test(s.s.trim());})[0],pn=pagina.segs.filter(function(s){return s!==topo&&ehNome(s.s.trim());}).reduce(function(m,s){return Math.min(m,s.y-s.h);},1e9);
+function semLogotipo(pagina){var topo=pagina.segs.filter(function(s){return RE_IGREJA.test(s.s.trim());})[0],pn=pagina.segs.filter(function(s){return s!==topo&&ehNome(s.s.trim())&&!(topo&&s.y<topo.y+70&&Math.abs(s.x+s.w/2-topo.x-topo.w/2)<25);}).reduce(function(m,s){return Math.min(m,s.y-s.h);},1e9);
   return pagina.figs.filter(function(f){return !f.fora&&!(topo&&f.y<=topo.y&&f.y+f.h>=topo.y-14&&f.y+f.h<pn+6);});}
 /* relatório em tabela com a coluna "Nome": só ela tem nomes (cargo, cidade e cônjuge não viram pessoas).
    "tab" passa de uma folha para a outra, porque o cabeçalho pode vir só na primeira */
