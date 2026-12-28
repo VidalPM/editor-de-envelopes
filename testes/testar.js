@@ -1,6 +1,6 @@
 /* node build.js && node testes/testar.js — usa só pessoas inventadas */
 const {chromium}=require('playwright'),fs=require('fs'),os=require('os'),path=require('path');
-const D=path.join(__dirname,'..','dist','index.html'),T=fs.mkdtempSync(path.join(os.tmpdir(),'ede-')),SH=process.env.FOTOS_TELA||'';
+const D=path.join(__dirname,'..','docs','index.html'),T=fs.mkdtempSync(path.join(os.tmpdir(),'ede-')),SH=process.env.FOTOS_TELA||'';
 let falhas=0;const ok=(c,m)=>{console.log((c?'  ok     ':'  FALHA  ')+m);if(!c) falhas++;};
 (async()=>{
   const b=await chromium.launch({env:{...process.env,LC_ALL:'C.UTF-8',LANG:'C.UTF-8'}}),ctx=await b.newContext({viewport:{width:1100,height:850},acceptDownloads:true,deviceScaleFactor:SH?2:1}),p=await ctx.newPage();
@@ -80,6 +80,18 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'  ok     ':'  FALHA  ')+m);if(!c) 
   const c2=await b.newContext({viewport:{width:390,height:800},deviceScaleFactor:SH?2:1}),q=await c2.newPage();q.on('pageerror',e=>erros.push(e.message));await q.goto('file://'+D);await q.waitForSelector('.blocos');ok(await q.evaluate(()=>envPeople().length===0&&!DB.church.name&&!DB.church.pix.key),'outro aparelho começa vazio');
   ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem rolagem para o lado no celular');if(SH) await q.screenshot({path:path.join(SH,'5-celular.png')});
   await q.click('[data-go=editor]');await q.waitForTimeout(300);if(SH) await q.screenshot({path:path.join(SH,'6-celular-editor.png')});
+  console.log('Atualização pelo link');
+  const r=await p.evaluate(()=>{const g=MODELOS_PADRAO.slice(),m=(y,n)=>({id:'padrao',name:'Arte',w:100,h:200,fields:[{id:'f1',kind:'t',text:'{nome}',x:50,y:y,pt:12}]}),u=t=>{MODELOS_PADRAO=[t];};
+    u(m(10));const a=dbVazio(),b=dbVazio(),c=dbVazio();b.envTpls[0].fields[0].x=33;c.envTpls=[];const antigo=arrumar({envTpls:[{id:'meu',name:'Meu',w:1,h:1,fields:[]}]});
+    u(m(20));[a,b,c].forEach(arrumar);u(m(30));[a,b,c].forEach(arrumar);arrumar(a);MODELOS_PADRAO=g;return {a:a.envTpls,b:b.envTpls,c:c.envTpls,d:antigo.envTpls};});
+  ok(r.a.length===1&&r.a[0].fields[0].y===30,'arte padrão nova troca a antiga na igreja que não mexeu');
+  ok(r.b.length===2&&r.b[0].fields[0].x===33&&r.b[0].fields[0].y===10&&r.b[1].fields[0].y===30,'igreja que mexeu fica com a dela e ganha a nova ao lado');
+  ok(r.c.length===0&&r.d.length===2,'modelo excluído não volta; igreja com modelo próprio também recebe a arte padrão');
+  let sw=fs.readFileSync(path.join(path.dirname(D),'sw.js'),'utf8');const c3=await b.newContext({serviceWorkers:'block'}),w=await c3.newPage();let abriu=0;
+  await c3.route('https://envelopes.teste/**',x=>{const f=new URL(x.request().url()).pathname.slice(1)||'index.html';if(f==='index.html') abriu++;const a=path.join(path.dirname(D),f);return x.fulfill(f==='sw.js'?{body:sw,contentType:'text/javascript'}:fs.existsSync(a)?{path:a}:{status:404});});
+  await w.goto('https://envelopes.teste/');await w.waitForSelector('.blocos');await w.evaluate(()=>conferirVersao());await w.waitForTimeout(300);ok(abriu===1,'versão igual: não recarrega');
+  sw=sw.replace(/editor-envelopes-[0-9a-f]{10}/,'editor-envelopes-0123456789');await w.click('[data-go=igreja]');await w.evaluate(()=>conferirVersao());await w.waitForTimeout(300);ok(abriu===1,'versão nova com janela aberta: espera');
+  await w.locator('dialog.dlg[open] .dialog-close-btn').first().click();await w.waitForTimeout(5600);ok(abriu===2,'janela fechada: abre a versão nova');
   ok(!rede.length,'nenhum acesso à internet'+(rede[0]?': '+rede[0]:''));ok(!erros.length,'sem erros'+(erros.length?': '+erros.slice(0,3).join(' | '):''));
   await b.close();console.log(falhas?'\n'+falhas+' FALHA(S)':'\nTudo certo.');process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
