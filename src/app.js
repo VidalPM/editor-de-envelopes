@@ -19,9 +19,17 @@ function plural(n,um,varios){return n+" "+(n===1?um:varios);}
 
 /* ---------- dados no aparelho ---------- */
 var DB=null,_salvar=null,_idb=null,canal=null;
-function dbVazio(){return {v:1,church:{name:"",city:"",logo:"",pix:{key:"",ktype:"auto",pname:"",city:""}},members:[],envTpls:JSON.parse(JSON.stringify(MODELOS_PADRAO)),envDeliv:{items:{},hist:[]}};}
+function dbVazio(){return aplicarPadrao({v:1,church:{name:"",city:"",logo:"",pix:{key:"",ktype:"auto",pname:"",city:""}},members:[],envTpls:[],envDeliv:{items:{},hist:[]}});}
+/* arte padrão nova chega a todas as igrejas: troca o modelo que a igreja não mexeu; se ela mexeu, guarda o dela e põe o novo ao lado; o que ela excluiu não volta */
+function marcaModelo(t){var c=JSON.parse(JSON.stringify(t)),h=5381;delete c.id;delete c.name;c=JSON.stringify(c);for(var i=0;i<c.length;i++) h=(h*33^c.charCodeAt(i))>>>0;return h.toString(36)+c.length.toString(36);}
+function aplicarPadrao(d){d.padrao=d.padrao||{};MODELOS_PADRAO.forEach(function(m){
+  var h=marcaModelo(m),v=d.padrao[m.id],novo=JSON.parse(JSON.stringify(m)),i=-1;if(v&&v.h===h) return;
+  d.envTpls.forEach(function(t,k){if(t.id===(v?v.id:m.id)) i=k;});if(v&&i<0) return;
+  if(i>=0&&marcaModelo(d.envTpls[i])===(v?v.h:h)){novo.id=d.envTpls[i].id;d.envTpls[i]=novo;}
+  else{if(i>=0){novo.id=m.id+"-"+h;novo.name=m.name+" (novo)";}d.envTpls.push(novo);}
+  d.padrao[m.id]={h:h,id:novo.id};});return d;}
 function db(){return DB;}
-function arrumar(d){var z=dbVazio();d=d&&typeof d==="object"?d:{};d.church=Object.assign(z.church,d.church);if(!Array.isArray(d.members)) d.members=[];if(!Array.isArray(d.envTpls)) d.envTpls=z.envTpls;if(!d.envDeliv||!d.envDeliv.items) d.envDeliv=z.envDeliv;d.v=1;return d;}
+function arrumar(d){var z=dbVazio();d=d&&typeof d==="object"?d:{};d.church=Object.assign(z.church,d.church);if(!Array.isArray(d.members)) d.members=[];if(!Array.isArray(d.envTpls)){d.envTpls=z.envTpls;d.padrao=z.padrao;}if(!d.envDeliv||!d.envDeliv.items) d.envDeliv=z.envDeliv;d.v=1;return aplicarPadrao(d);}
 function idb(){return _idb||(_idb=new Promise(function(ok,erro){var r=indexedDB.open("editor-envelopes",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv");};r.onsuccess=function(){ok(r.result);};r.onerror=function(){_idb=null;erro(r.error);};}));}
 function lerDb(){return idb().then(function(b){return new Promise(function(ok,erro){var q=b.transaction("kv").objectStore("kv").get("db");q.onsuccess=function(){ok(q.result);};q.onerror=function(){erro(q.error);};});});}
 function gravar(){clearTimeout(_salvar);_salvar=null;return idb().then(function(b){return new Promise(function(ok,erro){var t=b.transaction("kv","readwrite");t.objectStore("kv").put(DB,"db");t.oncomplete=function(){if(canal) canal.postMessage("mudou");ok();};t.onerror=t.onabort=function(){erro(t.error);};});})
@@ -236,6 +244,15 @@ function compartilhar(){var web=/^https?:$/.test(location.protocol),url=location
   if(!web){openDialog('<div class="dw"><h2>📤 Compartilhar o aplicativo</h2><p style="margin:0">Envie o mesmo arquivo <b>'+esc(decodeURIComponent(url.split("/").pop()))+'</b> que você abriu. Os membros, as fotos e a chave PIX da sua igreja <b>não vão junto</b>: ficam só neste aparelho.</p></div>');return;}
   if(navigator.share){navigator.share({title:APP_NOME,text:APP_NOME+": cada igreja coloca o próprio nome, a própria lista de membros e a própria chave PIX.",url:url}).catch(function(){});return;}
   navigator.clipboard.writeText(url).then(function(){toast("Link copiado. Os dados da sua igreja não vão junto.","success");},function(){toast(url,"info");});}
+
+/* ---------- versão nova ---------- */
+/* aplicativo deixado aberto: ao voltar a ele, confere se saiu versão nova e recarrega, nunca no meio de uma edição */
+var _versaoNova=false;
+function trocarVersao(){if(!_versaoNova||_salvar||document.querySelector("dialog.dlg[open]")) return;_versaoNova=false;location.reload();}
+function conferirVersao(){if(!/^https?:$/.test(location.protocol)||document.hidden) return Promise.resolve();
+  return fetch("./sw.js",{cache:"no-cache"}).then(function(r){return r.ok?r.text():"";}).then(function(t){var m=t.match(/editor-envelopes-([0-9a-f]{10})/);_versaoNova=!!m&&m[1]!==VERSAO;trocarVersao();}).catch(function(){});}
+document.addEventListener("visibilitychange",conferirVersao);
+setInterval(conferirVersao,30*60000);setInterval(trocarVersao,5000);
 
 /* ---------- início ---------- */
 lerDb().catch(function(){return null;}).then(function(d){
