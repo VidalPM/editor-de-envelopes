@@ -18,7 +18,7 @@ function carregarPdfjs(){return _pdfjs||(_pdfjs=new Promise(function(ok,erro){
   s.onerror=function(){_pdfjs=null;erro(new Error("leitor de PDF"));};document.head.appendChild(s);}));}
 var RE_COD=/^(?:c[oó]d(?:igo)?\.?(?:\s+d[eo]\s+membro)?|matr[ií]cula|mat\.|registro|reg\.|n[ºo°]\.?|n[uú]mero)\s*[:\-–]?\s*([A-Za-z]{0,4}[\-.\/]?\d[\w.\-\/]*)$/i;
 var NAO_NOME=/\b(igreja|assembl[eé]ia|minist[eé]rio|congrega[cç][aã]o|lista|rela[cç][aã]o|relat[oó]rio|p[aá]gina|folha|membros?|nome|c[oó]digo|telefone|endere[cç]o|data|foto|total|cargo|matr[ií]cula|situa[cç][aã]o|ativo|inativo|batismo|carteira|secretaria|cnpj|cpf|rua|avenida)\b/i;
-function ehNome(s){return /^[A-Za-zÀ-ÿ'’.\- ]{5,90}$/.test(s)&&s.trim().split(/\s+/).filter(function(p){return p.replace(/[^A-Za-zÀ-ÿ]/g,"").length>1;}).length>=2&&!NAO_NOME.test(s);}
+function ehNome(s){return /^[A-Za-zÀ-ÿ'’.\- ]{5,90}$/.test(s)&&s.trim().split(/\s+/).filter(function(p){return p.replace(/[^A-Za-zÀ-ÿ]/g,"").length>1;}).length>=2&&!NAO_NOME.test(s)&&!/\s[\-–]\s*[A-Z]{2}\s*$/.test(s);}
 /* um trecho de texto pode ser só nome, só código, ou "123 - Fulano de Tal" */
 function classifica(s){s=s.replace(/\s+/g," ").trim();var m;
   /* telefone, data ou CPF grudado no fim da linha não faz parte do nome */
