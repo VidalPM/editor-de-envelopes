@@ -50,7 +50,9 @@ function envDraw(ctx,k,tpl,t,img,o){
     if(f.kind==="photo") b={x:f.x,y:f.y,w:Number(f.w)||25,h:Number(f.h)||32};
     else if(f.kind==="qr") b={x:f.x,y:f.y,w:Number(f.size)||25,h:Number(f.size)||25};
     else if(f.kind==="pix"){var qs=Number(f.size)||28,lpt=(Number(f.lpt)||10)*ENV_PT,lab=String(f.label==null?"PIX Dízimo":f.label);b={x:f.x,y:f.y,w:qs,h:qs+(lab?lpt*1.35+.8:0)};}
-    else{px=(Number(f.pt)||12)*ENV_PT*k;ctx.font=(f.bold?"bold ":"")+(f.italic?"italic ":"")+px+"px "+(ENV_FONTS[f.font]||ENV_FONTS.arial);lines=envFill(f.text,t).split(/\n/);var mw=0;lines.forEach(function(l){mw=Math.max(mw,ctx.measureText(l).width);});
+    else{px=(Number(f.pt)||12)*ENV_PT*k;lines=envFill(f.text,t).split(/\n/);var mw=0,medir=function(){ctx.font=(f.bold?"bold ":"")+(f.italic?"italic ":"")+px+"px "+(ENV_FONTS[f.font]||ENV_FONTS.arial);mw=0;lines.forEach(function(l){mw=Math.max(mw,ctx.measureText(l).width);});};medir();
+      /* nome comprido: a letra diminui até caber na largura máxima, no limite de metade do tamanho */
+      if(Number(f.maxw)>0&&mw>f.maxw*k){px*=Math.max(.5,f.maxw*k/mw*.995);medir();}
       var wmm=Math.max(mw/k,3),hmm=lines.length*px*1.18/k,lx=f.align==="center"?f.x-wmm/2:(f.align==="right"?f.x-wmm:f.x);b={x:lx,y:f.y,w:wmm,h:hmm};}
     var rot=(Number(f.rot)||0)*Math.PI/180,cxp=(b.x+b.w/2)*k+ox,cyp=(b.y+b.h/2)*k+oy;
     ctx.save();if(rot){ctx.translate(cxp,cyp);ctx.rotate(rot);ctx.translate(-cxp,-cyp);}
@@ -182,6 +184,7 @@ function openEditor(){
         (isQ?'<div><label class="lbl">Tamanho do QR (mm)</label><input class="fld" type="number" min="10" max="120" step="1" data-evf-in="size" value="'+(f.size||25)+'"></div><p class="help" style="margin:0">O QR leva só o código do membro. Quem escaneia lê o código. Membro sem código sai sem QR.</p>':
         '<div><label class="lbl">Texto</label><textarea class="fld" rows="2" data-evf-in="text">'+esc(f.text||"")+'</textarea><div class="help" style="margin:.15rem 0 0">Use {nome}, {codigo}, {igreja}, {cidade}, {telefone}, {mes}, {ano}, {data}.</div></div>'+
         '<div class="safe-grid-sm"><div><label class="lbl">Tamanho da letra (pt)</label><input class="fld" type="number" min="5" max="120" step="1" data-evf-in="pt" value="'+(f.pt||12)+'"></div><div><label class="lbl">Cor</label><input class="fld" type="color" data-evf-in="color" value="'+esc(f.color||"#000000")+'" style="padding:.15rem;height:42px"></div>'+
+        '<div><label class="lbl">Largura máxima (mm)</label><input class="fld" type="number" min="0" max="300" step="1" data-evf-in="maxw" value="'+(f.maxw||0)+'"><div class="help" style="margin:.15rem 0 0">Texto comprido diminui para caber. 0 = sem limite.</div></div>'+
         '<div><label class="lbl">Letra</label><select class="fld" data-evf-in="font">'+[["arial","Arial"],["verdana","Verdana"],["times","Times"],["georgia","Georgia"],["courier","Courier"]].map(function(o){return '<option value="'+o[0]+'"'+((f.font||"arial")===o[0]?" selected":"")+">"+o[1]+"</option>";}).join("")+'</select></div>'+
         '<div><label class="lbl">Alinhamento</label><select class="fld" data-evf-in="align">'+[["left","À esquerda"],["center","Centralizado"],["right","À direita"]].map(function(o){return '<option value="'+o[0]+'"'+((f.align||"left")===o[0]?" selected":"")+">"+o[1]+"</option>";}).join("")+'</select></div></div>'+
         '<div style="display:flex;gap:.6rem;flex-wrap:wrap"><label class="vp-chip" style="width:auto"><input type="checkbox" data-evf-in="bold"'+(f.bold?" checked":"")+'> Negrito</label><label class="vp-chip" style="width:auto"><input type="checkbox" data-evf-in="italic"'+(f.italic?" checked":"")+'> Itálico</label></div>')+
