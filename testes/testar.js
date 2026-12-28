@@ -51,7 +51,7 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'  ok     ':'  FALHA  ')+m);if(!c) 
   const pags=f=>(fs.readFileSync(f,'latin1').match(/\/Type \/Page /g)||[]).length;
   await p.click('[data-go=todos]');ok((await topo().textContent()).includes('sem o QR do PIX'),'sem chave PIX: avisa que sai sem o QR');
   let f=await baixar(()=>topo().locator('[data-eg=pdf]').click());ok(pags(f)===9,'em lote: um PDF com 9 envelopes');
-  ok(/MediaBox \[0 0 459\.21 649\.13\]/.test(fs.readFileSync(f,'latin1')),'página do tamanho do envelope (162 x 229 mm)');await topo().locator('.dialog-close-btn').click();
+  ok(/MediaBox \[0 0 595\.28 841\.89\]/.test(fs.readFileSync(f,'latin1')),'página do tamanho do envelope (A4, como na arte do campo)');await topo().locator('.dialog-close-btn').click();
   await p.click('[data-go=um]');await topo().locator('[data-q]').fill('celia');await topo().locator('[data-mb]').first().click();f=await baixar(()=>topo().locator('[data-eg=pdf]').click());ok(pags(f)===1&&/celia/.test(f),'individual: um envelope só');await topo().locator('.dialog-close-btn').click();
   await p.click('[data-go=varios]');await topo().locator('[data-epm]').nth(1).check();await topo().locator('[data-epm]').nth(3).check();await topo().locator('[data-epm-go]').click();await p.waitForSelector('[data-eg=pdf]');f=await baixar(()=>topo().locator('[data-eg=pdf]').click());ok(pags(f)===2,'escolhidos: 2 envelopes');await topo().locator('.dialog-close-btn').click();
   console.log('PIX da igreja');
@@ -80,6 +80,8 @@ let falhas=0;const ok=(c,m)=>{console.log((c?'  ok     ':'  FALHA  ')+m);if(!c) 
   const c2=await b.newContext({viewport:{width:390,height:800},deviceScaleFactor:SH?2:1}),q=await c2.newPage();q.on('pageerror',e=>erros.push(e.message));await q.goto('file://'+D);await q.waitForSelector('.blocos');ok(await q.evaluate(()=>envPeople().length===0&&!DB.church.name&&!DB.church.pix.key),'outro aparelho começa vazio');
   ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sem rolagem para o lado no celular');if(SH) await q.screenshot({path:path.join(SH,'5-celular.png')});
   await q.click('[data-go=editor]');await q.waitForTimeout(300);if(SH) await q.screenshot({path:path.join(SH,'6-celular-editor.png')});
+  ok(await p.evaluate(()=>{const s=JSON.stringify(MODELOS_PADRAO),t=MODELOS_PADRAO[0];return MODELOS_PADRAO.length===1&&t.id==='campo-dizimo'&&modeloValido(t)&&JSON.stringify(modeloLimpo(t))===JSON.stringify(t)&&!/perTither|perMember|"(key|pname)"/.test(s)&&['t','photo','qr','pix'].every(k=>t.fields.some(f=>f.kind===k));}),'arte do campo vem no aplicativo, sem chave PIX e sem dados de membros');
+  ok(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=1050;c.height=1485;const g=n=>envDraw(c.getContext('2d'),5,MODELOS_PADRAO[0],{id:'z',name:n,code:'12345'},null,{print:true});const a=g('Ana Lima').f1,b=g('Francisco José das Chagas de Oliveira Santos');return a.w<40&&b.f1.w<=90&&b.f1.w>80&&b.f2.x+b.f2.w<168;}),'nome comprido diminui para caber na faixa; código não passa da borda');
   console.log('Atualização pelo link');
   const r=await p.evaluate(()=>{const g=MODELOS_PADRAO.slice(),m=(y,n)=>({id:'padrao',name:'Arte',w:100,h:200,fields:[{id:'f1',kind:'t',text:'{nome}',x:50,y:y,pt:12}]}),u=t=>{MODELOS_PADRAO=[t];};
     u(m(10));const a=dbVazio(),b=dbVazio(),c=dbVazio();b.envTpls[0].fields[0].x=33;c.envTpls=[];const antigo=arrumar({envTpls:[{id:'meu',name:'Meu',w:1,h:1,fields:[]}]});
