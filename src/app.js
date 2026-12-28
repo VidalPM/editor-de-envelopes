@@ -159,8 +159,10 @@ function memberForm(m,depois){var novo=!m,foto=m?m.photo:"";
 function ocupado(msg){var d=openDialog('<div class="dw" role="status"><h2 data-oc>'+esc(msg)+"</h2></div>");d.querySelector(".dialog-close-btn").remove();d.addEventListener("cancel",function(e){e.preventDefault();});return {t:function(x){d.querySelector("[data-oc]").textContent=x;},fim:function(){d._allowClose=true;d.close();}};}
 function importarPdf(f,depois){var o=ocupado("Lendo o PDF…");f.arrayBuffer().then(function(b){return lerPdf(b,function(p,n){o.t("Lendo o PDF… folha "+p+" de "+n);});}).then(function(r){o.fim();
     if(!r.lista.length) throw new Error("Não encontrei nomes de membros neste PDF. Tente a planilha, colar a lista ou a pasta de fotos.");
-    if(r.igreja&&!DB.church.name){DB.church.name=r.igreja;saveDb();}conferir(r.lista,{exato:r.exato},depois);})
+    if(r.igreja&&!DB.church.name){DB.church.name=r.igreja;saveDb();}conferir(r.lista,{exato:r.exato,aviso:avisoFotos(r)},depois);})
   .catch(function(e){o.fim();toast(/password/i.test(e&&e.name||"")?"Este PDF tem senha. Salve uma cópia sem senha.":(e&&e.name==="InvalidPDFException"?"Este arquivo não é um PDF válido.":(e&&e.message)||"Não consegui ler este PDF."),"error");});}
+function avisoFotos(r){if(r.lista.some(function(x){return x.photo;})) return "";
+  return (r.imagens?"Este PDF tem "+plural(r.imagens,"imagem","imagens")+", mas não deu para saber de quem é cada uma.":"Este PDF veio sem as fotos dos membros dentro dele.")+" Você pode salvar os nomes agora e depois importar a pasta de fotos.";}
 function nomeDoArquivo(n){return n.replace(/\.[^.]+$/,"").normalize("NFC").replace(/[_]+/g," ").replace(/\s*\(\d+\)$/,"").replace(/\s+/g," ").trim();}
 function importarFotos(files,depois){
   var L=files.filter(function(f){return /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name)&&!/^\./.test(f.name);});if(!L.length){toast("Não há fotos nesta pasta.","error");return;}
@@ -199,7 +201,7 @@ function planejar(L){var usados={};
     if(alvo) usados[alvo.id]=1;x.alvo=alvo?alvo.id:"";x.al=al;x.ok=!!x.name||!!alvo;if(!x.name&&alvo) x.name=alvo.name;return x;});}
 function conferir(lista,op,depois){
   var R=planejar(lista);
-  openDialog('<div class="dw"><h2>Confira antes de salvar</h2><div data-r class="help" style="margin:0;font-size:.85rem"></div>'+(op.exato?"":'<div class="help" style="margin:0">Corrija o nome ou o código se algo saiu errado e desmarque quem não deve entrar.</div>')+
+  openDialog('<div class="dw"><h2>Confira antes de salvar</h2><div data-r class="help" style="margin:0;font-size:.85rem"></div>'+(op.exato?"":'<div class="help" style="margin:0">Corrija o nome ou o código se algo saiu errado e desmarque quem não deve entrar.</div>')+(op.aviso?'<div class="help" role="status" style="margin:0;color:#9f1239;font-weight:700">⚠️ '+esc(op.aviso)+'</div>':"")+
     '<div class="linha"><button class="btn-soft btn-sm" data-a="todos">Marcar todos</button><button class="btn-soft btn-sm" data-a="nenhum">Desmarcar todos</button></div><div class="rv">'+R.map(function(x,i){var m=x.alvo&&acharMembro(x.alvo);
       return '<div class="rv-c'+(x.ok?"":" fora")+'" data-i="'+i+'">'+ftHtml(x.photo||(m&&m.photo))+'<textarea class="fld" rows="2" data-k="name" aria-label="Nome completo">'+esc(x.name)+'</textarea><input class="fld" data-k="code" aria-label="Código" placeholder="Código" value="'+esc(x.code||(m&&m.code)||"")+'">'+(x.al?'<small class="al">⚠️ '+esc(x.al)+"</small>":"")+'<label class="linha" style="align-items:center;font-size:.82rem"><input type="checkbox" data-ok'+(x.ok?" checked":"")+"> "+(m?"Atualizar":"Novo")+"</label></div>";}).join("")+
     '</div><button class="btn-main" data-a="ok">💾 Salvar</button></div>',function(d){
