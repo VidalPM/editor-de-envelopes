@@ -412,7 +412,10 @@ const novoBolo=()=>div==='kg'?{kg:true,nome:'',tipo:'',peso:'',pr:{},ing:[],opc:
 function pintaIng(){if(ed.kg)for(const [k] of PARTES)$('ings-'+k).innerHTML=vIng(k);else $('ings').innerHTML=vIng();resumo()}
 function pintaNovo(){if(ed){$('usos').innerHTML=vUsos();pintaIng()}else render()}
 // Líquidos vindos da planilha: a embalagem é em volume, mas foi anotada como peso
-async function corrige(){let m=0;for(const [id,q,nq,un] of [['pl-oleo',900,900,'ml'],['pl-oleo-de-coco',200,200,'ml'],['pl-leite',1000,1,'L']]){const i=D.itens[id];if(i?.un==='g'&&N(i.qtd)===q&&await grava('itens',id,{...i,qtd:nq,un}))m++}if(m)chegou()}
+// Preços da planilha muito abaixo do mercado: sobem uma vez só, e só se ninguém mudou o valor
+async function corrige(precos=!cfg().ajP){let m=0;
+  if(precos&&D.itens['pl-tomate']){for(const [id,de,para,q] of [['pl-tomate',5,15.99,1000],['pl-cebola',6,8.99,1000],['pl-presunto',20,32.51,1000],['pl-sal',1.5,2.32,1000],['pl-granulado',2,3.82,90]]){const i=D.itens[id];if(i&&N(i.valor)===de&&N(i.qtd)===q&&i.un==='g'&&await grava('itens',id,{...i,valor:para}))m++}await grava('config','geral',{...cfg(),ajP:1})}
+  for(const [id,q,nq,un] of [['pl-oleo',900,900,'ml'],['pl-oleo-de-coco',200,200,'ml'],['pl-leite',1000,1,'L']]){const i=D.itens[id];if(i?.un==='g'&&N(i.qtd)===q&&await grava('itens',id,{...i,qtd:nq,un}))m++}if(m)chegou()}
 const A={
   novo(){abre(novoBolo())},
   divide(b){div=b.dataset.k;busca='';render()},
@@ -464,7 +467,7 @@ const A={
     const ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
     if(!ob(o)||!ob(o.itens)||!ob(o.bolos)){toast('Esse texto não é uma cópia de segurança');return}
     let n=0;for(const c of['itens','bolos','config','vendas'])for(const [id,d] of Object.entries(o[c]||{}))if(id!=='bkp'&&/^[\w-]{1,60}$/.test(id)&&ob(d)){if(!await grava(c,id,d))return;n++}
-    await corrige();$('rest').value='';render();toast(n+' cadastros recuperados')}
+    await corrige(!o.config?.geral?.ajP);$('rest').value='';render();toast(n+' cadastros recuperados')}
 };
 addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 addEventListener('submit',async ev=>{ev.preventDefault();if(ev.target.id==='fv')return lancaVenda();const c=ev.target.dataset.novo,nome=$('nn').value.trim();if(!c||!nome)return;const id=uid(),valor=N($('nv').value)||'';
