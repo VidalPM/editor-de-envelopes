@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-
 h1,h2,h3,.big{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
 header{background:var(--choc);color:#fff3df;padding:16px max(4vw,16px) 8px}
 h1{font-size:28px;text-align:center}h1 img{display:block;width:clamp(230px,62vw,300px);height:auto;margin:auto}
-.drip{background:var(--cen);height:34px}.drip svg{display:block;width:100%;height:34px;fill:var(--choc)}
+.drip{background:linear-gradient(var(--choc) 3px,var(--cen) 3px);height:34px}.drip svg{display:block;width:100%;height:34px;fill:var(--choc)}
 .top{background:var(--cen);color:var(--cenink);padding:4px max(4vw,16px) 20px}
 .in,main{max-width:1100px;margin:auto}
 .top .in{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -54,6 +54,8 @@ nav a[aria-current]{background:#f9a826;color:#2e150c}
 .per{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}.per b{font-size:19px;text-align:center}.per .sec{width:48px;padding:0;flex:none;font-size:22px}
 .vd{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.vd>span{flex:1}.vd>b{white-space:nowrap}.vd .e{background:transparent;color:var(--ink);text-decoration:underline;padding:0 4px}
 .bk{display:grid;grid-template-columns:3em minmax(0,1fr) 7.2em;gap:8px;align-items:center;width:100%;background:transparent;color:var(--ink);font-weight:400;padding:4px 0;min-height:44px;text-align:left;border-radius:6px}.bk i{display:block;height:16px;border-radius:4px;background:#f9a826;min-width:2px}.bk b{text-align:right}
+.tres{gap:8px}.tres button{flex:1 1 auto;padding-left:8px;padding-right:8px}
+#perg{border:0;border-radius:18px;padding:24px;width:min(340px,calc(100vw - 32px));background:var(--card,var(--bg));color:var(--ink)}#perg::backdrop{background:rgba(40,15,8,.6)}#perg h3{margin:0 0 8px}#perg p{margin:0 0 20px;overflow-wrap:anywhere}#perg div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .lim{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.lim i{display:block;height:100%;background:#f9a826}
 .ck{display:flex;gap:12px;align-items:center;min-height:44px}.ck input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:#c05a12}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}.scroll{overflow-x:auto}
@@ -123,7 +125,7 @@ function vLista(){
   const q=busca.trim().toLowerCase(),g={};
   for(const b of lista(D.bolos))if(!q||(b.nome+' '+b.tipo).toLowerCase().includes(q))(g[b.tipo||'Sem tipo']??=[]).push(b);
   return Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>`<section><h3>${e(t)}</h3><div class="grid">${g[t].map(b=>{const c=calc(b),em=Object.keys(b.usa||{}).filter(i=>N(b.usa[i])&&D.itens[i]?.cat==='embalagens').map(i=>D.itens[i].nome);
-    return `<article class="card"><h3>${e(b.nome)}</h3><div class="big">${R(c.preco)}</div><div>${linhas(c)}</div><p class="m">Embalagem: ${e(em.join(', ')||'nenhuma')}</p>${avisos(c)}<div class="row r" style="margin-top:auto"><button data-a="editar" data-id="${e(b.id)}">Editar</button><button class="sec" data-a="duplicar" data-id="${e(b.id)}">Duplicar</button></div></article>`}).join('')}</div></section>`).join('')||'<p>Nenhum bolo com esse nome.</p>';
+    return `<article class="card"><h3>${e(b.nome)}</h3><div class="big">${R(c.preco)}</div><div>${linhas(c)}</div><p class="m">Embalagem: ${e(em.join(', ')||'nenhuma')}</p>${avisos(c)}<div class="row r tres" style="margin-top:auto"><button data-a="editar" data-id="${e(b.id)}">Editar</button><button class="sec" data-a="duplicar" data-id="${e(b.id)}">Duplicar</button><button class="sec" data-a="excluir" data-id="${e(b.id)}" style="color:var(--red)">Excluir</button></div></article>`}).join('')}</div></section>`).join('')||'<p>Nenhum bolo com esse nome.</p>';
 }
 const vIng=()=>ed.ing.map((x,i)=>{
     const it=D.itens[x.id],tira=`<button class="x" data-a="ingx" data-i="${i}" aria-label="Remover ingrediente">×</button>`;
@@ -141,7 +143,7 @@ function vEd(){
   <section><h3>Ingredientes</h3><p class="m">Informe o preço do pacote e quanto usou na receita inteira. O app calcula o custo.</p><div id="ings">${vIng()}</div></section><section><h3>Rendimento</h3><label style="max-width:340px">Quantos bolos a receita rende<input id="b-rende" data-k="rende" inputmode="decimal" value="${e(ed.rende)}" placeholder="1"></label></section><p>Nos itens abaixo, marque o que vai em <b>cada bolo</b>.</p>
   <div id="usos">${vUsos()}</div>
   <section><h3>Resumo</h3><div id="res"></div></section>
-  <div class="row r"><button class="sec" data-a="voltar">Voltar sem salvar</button>${ed.id?`<button class="sec" data-a="apagar" style="color:var(--red)">Apagar bolo</button>`:''}</div></div>`;
+  <div class="row r"><button class="sec" data-a="voltar">Voltar sem salvar</button>${ed.id?`<button class="sec" data-a="apagar" style="color:var(--red)">Excluir bolo</button>`:''}</div></div>`;
 }
 function resumo(){
   const c=calc(ed);
@@ -296,6 +298,12 @@ function pintaBk(){
 }
 addEventListener('visibilitychange',()=>{if(document.hidden&&bkT)backup(false)});
 const limpa=o=>JSON.parse(JSON.stringify(o));
+// Pergunta antes de apagar: resolve true só no Sim
+function confirma(t,p){return new Promise(ok=>{document.getElementById('perg')?.remove();const d=document.createElement('dialog');d.id='perg';d.setAttribute('aria-labelledby','perg-t');
+  d.innerHTML=`<h3 id="perg-t">${e(t)}</h3><p>${e(p)}</p><div><button class="sec" data-r="n" autofocus>Não</button><button data-r="s">Sim</button></div>`;
+  d.onclick=x=>{const r=x.target.closest('[data-r]');if(r)d.close(r.dataset.r);else if(x.target===d&&(x.offsetY<0||x.offsetX<0||x.offsetY>d.offsetHeight||x.offsetX>d.offsetWidth))d.close('n')};
+  d.onclose=()=>{d.remove();ok(d.returnValue==='s')};document.body.append(d);d.showModal()})}
+async function tiraBolo(id){const v=D.bolos[id];if(!v||!await confirma('Excluir este bolo?',`Deseja mesmo excluir "${v.nome}"?`))return false;if(!await grava('bolos',id))return false;toast('Bolo excluído',()=>grava('bolos',id,v));return true}
 const novoBolo=()=>({nome:'',tipo:'',rende:'',ing:[],usa:{}});
 function pintaIng(){$('ings').innerHTML=vIng();resumo()}
 function pintaNovo(){if(ed){$('usos').innerHTML=vUsos();pintaIng()}else render()}
@@ -306,12 +314,13 @@ const A={
   voltar:fecha,
   async salvar(b){if(!ed.nome.trim()){toast('Coloque o nome do bolo');$('b-nome').focus();return}
     const {id,...d}=limpa(ed);d.nome=d.nome.trim();d.tipo=d.tipo.trim();d.ing=d.ing.filter(x=>x.id?D.itens[x.id]:x.n||x.v);b.disabled=true;const ok=await grava('bolos',id||uid(),d);b.disabled=false;if(ok){fecha();toast('Bolo salvo')}},
-  async apagar(){const id=ed.id,v=D.bolos[id];if(await grava('bolos',id)){fecha();toast('Bolo apagado',()=>grava('bolos',id,v))}},
+  async excluir(b){if(await tiraBolo(b.dataset.id))render()},
+  async apagar(){if(await tiraBolo(ed.id))fecha()},
   ingfixo(){ed.ing.push({n:'',v:''});pintaIng();$('in'+(ed.ing.length-1)).focus()},
   ingx(b){ed.ing.splice(+b.dataset.i,1);pintaIng()},
   abrenovo(b){novo=b.dataset.c;pintaNovo();$('nn').focus()},
   fechanovo(){novo='';pintaNovo()},
-  async itx(b){const id=b.dataset.id,v=D.itens[id],n=Object.values(D.bolos).filter(x=>N(x.usa?.[id])||x.ing?.some(y=>y.id===id)).length;if(await grava('itens',id)){render();toast(n?`Apagado e retirado de ${n} ${n==1?'bolo':'bolos'}`:'Item apagado',()=>grava('itens',id,v))}},
+  async itx(b){const id=b.dataset.id,v=D.itens[id],n=Object.values(D.bolos).filter(x=>N(x.usa?.[id])||x.ing?.some(y=>y.id===id)).length;if(!v||!await confirma('Excluir este item?',`Deseja mesmo excluir "${v.nome}"?`+(n?` Ele sai de ${n} ${n==1?'bolo':'bolos'} e muda o preço.`:'')))return;if(await grava('itens',id)){render();toast(n?`Apagado e retirado de ${n} ${n==1?'bolo':'bolos'}`:'Item apagado',()=>grava('itens',id,v))}},
   async desfaz(){const u=undo;$('toast').hidden=true;if(u&&await u())render()},
   orx(b){orc.l.splice(+b.dataset.i,1);guardaOrc();render()},
   orlimpa(){const v=orc;orc=orc0();guardaOrc();render();toast('Orçamento limpo',async()=>{orc=v;guardaOrc();return true})},
@@ -322,7 +331,7 @@ const A={
   vmes(b){vd.aba='mes';vd.mes=b.dataset.d;render();scrollTo(0,0)},
   vedita(b){const v=D.vendas[diaV()]?.l?.[b.dataset.id];if(!v)return;const tem=!!D.bolos[v.b];vf={...vf0(),...v,id:b.dataset.id,b:tem?v.b:'_',q:V(v.q),p:v.p.toFixed(2).replace('.',',')};render();$('fv').scrollIntoView({block:'center'})},
   vcancela(){vf=vf0();render()},
-  async vapaga(b){const dia=diaV(),id=b.dataset.id,v=D.vendas[dia]?.l?.[id];if(v&&await juntaV(dia,{[id]:null})){if(vf.id===id)vf=vf0();render();toast('Venda apagada',()=>juntaV(dia,{[id]:v}))}},
+  async vapaga(b){const dia=diaV(),id=b.dataset.id,v=D.vendas[dia]?.l?.[id];if(v&&await confirma('Excluir esta venda?',`Deseja mesmo excluir "${V(v.q)}x ${v.n}", de ${R(tV(v))}?`)&&await juntaV(dia,{[id]:null})){if(vf.id===id)vf=vf0();render();toast('Venda apagada',()=>juntaV(dia,{[id]:v}))}},
   async orvenda(b){b.disabled=true;const x={},dia=hoje(),mk=(n,q,p,c,bo)=>x[uid()]={b:bo||'_',n:n+(orc.cliente?' - '+orc.cliente:''),q,p,c,k:'ind',pg:'',nf:false,h:Date.now()};
     for(const l of orc.l){const bo=D.bolos[l.id];if(!bo||!N(l.q))continue;const k=calc(bo);mk(bo.nome,N(l.q),k.preco,k.preco-k.lucro,l.id)}
     if(N(orc.cq)&&N(orc.cv))mk('Caixas',N(orc.cq),N(orc.cv),'');if(N(orc.entrega))mk('Entrega',1,N(orc.entrega),'');
