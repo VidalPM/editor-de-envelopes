@@ -411,6 +411,8 @@ async function tiraBolo(id){const v=D.bolos[id];if(!v||!await confirma('Excluir 
 const novoBolo=()=>div==='kg'?{kg:true,nome:'',tipo:'',peso:'',pr:{},ing:[],opc:[],usa:{}}:{nome:'',tipo:'',rende:'',ing:[],usa:{}};
 function pintaIng(){if(ed.kg)for(const [k] of PARTES)$('ings-'+k).innerHTML=vIng(k);else $('ings').innerHTML=vIng();resumo()}
 function pintaNovo(){if(ed){$('usos').innerHTML=vUsos();pintaIng()}else render()}
+// Líquidos vindos da planilha: a embalagem é em volume, mas foi anotada como peso
+async function corrige(){let m=0;for(const [id,q,nq,un] of [['pl-oleo',900,900,'ml'],['pl-oleo-de-coco',200,200,'ml'],['pl-leite',1000,1,'L']]){const i=D.itens[id];if(i?.un==='g'&&N(i.qtd)===q&&await grava('itens',id,{...i,qtd:nq,un}))m++}if(m)chegou()}
 const A={
   novo(){abre(novoBolo())},
   divide(b){div=b.dataset.k;busca='';render()},
@@ -462,7 +464,7 @@ const A={
     const ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
     if(!ob(o)||!ob(o.itens)||!ob(o.bolos)){toast('Esse texto não é uma cópia de segurança');return}
     let n=0;for(const c of['itens','bolos','config','vendas'])for(const [id,d] of Object.entries(o[c]||{}))if(id!=='bkp'&&/^[\w-]{1,60}$/.test(id)&&ob(d)){if(!await grava(c,id,d))return;n++}
-    $('rest').value='';render();toast(n+' cadastros recuperados')}
+    await corrige();$('rest').value='';render();toast(n+' cadastros recuperados')}
 };
 addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 addEventListener('submit',async ev=>{ev.preventDefault();if(ev.target.id==='fv')return lancaVenda();const c=ev.target.dataset.novo,nome=$('nn').value.trim();if(!c||!nome)return;const id=uid(),valor=N($('nv').value)||'';
@@ -499,7 +501,7 @@ addEventListener('hashchange',()=>{if(ed)return;novo='';render();scrollTo(0,0)})
 function local(aviso){
   const K='bolos-dados';let ok=true;try{const s=localStorage.getItem(K);if(s)D={itens:{},bolos:{},config:{},vendas:{},...JSON.parse(s)};}catch{ok=false}
   const s=(c,i,d)=>{const n=limpa(D);if(d)n[c][i]=d;else delete n[c][i];localStorage.setItem(K,JSON.stringify(n))};
-  store={set:async(c,i,d)=>s(c,i,d),del:async(c,i)=>s(c,i),junta:async(c,i,x)=>s(c,i,{l:{...D[c][i]?.l,...x}})};pronto=true;
+  store={set:async(c,i,d)=>s(c,i,d),del:async(c,i)=>s(c,i),junta:async(c,i,x)=>s(c,i,{l:{...D[c][i]?.l,...x}})};pronto=true;corrige();
   $('aviso').hidden=ok&&!aviso;$('aviso').textContent=ok?aviso||'':'Este navegador não permite guardar dados. O que você cadastrar se perde ao fechar.';render();
 }
 async function boot(d){
