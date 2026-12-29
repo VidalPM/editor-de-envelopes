@@ -119,7 +119,7 @@ function custoIng(x){
 }
 const lista=o=>Object.entries(o).map(([id,d])=>({id,...d})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
 
-// Bolo por quilo: p em cada ingrediente diz a parte; as quantidades são as deste bolo (pr, rendimento em bolos, só existe em cadastro antigo)
+// Bolo por quilo: p em cada ingrediente diz a parte; as quantidades são as deste bolo e nunca são divididas (pr, de cadastro antigo, é ignorado)
 // b.pts guarda as partes do bolo: k chave, t tipo, n nome, off fora do preço. Sem pts, vale uma de cada tipo
 const PARTES=[['m','Massa'],['r','Recheio'],['c','Cobertura'],['x','Outra parte']],NOVA={m:'Nova massa',r:'Novo recheio',c:'Nova cobertura',x:'Nova guia'};
 const SUG={m:['Massa branca','Massa de chocolate','Massa mista'],r:['Recheio de chocolate','Recheio de chocolate branco'],c:['Cobertura de chocolate','Cobertura de chocolate branco']};
@@ -130,7 +130,7 @@ const naParte=p=>p&&ed?.kg?({m:' na massa',r:' no recheio',c:' na cobertura',x:'
 const parteDe=(x,b=ed)=>{const l=partesB(b);return l.some(y=>y.k===x.p)?x.p:l[0].k};
 function calcKg(b){
   const p={ing:0},ps=partesB(b),pt={},fora={};for(const y of ps){pt[y.k]=0;fora[y.k]=y.off}let sem=0,emb=0;for(const [c] of CATS)p[c]=0;
-  for(const x of b.ing||[]){const k=parteDe(x,b);if(fora[k])continue;const c=custoIng(x);if(c==null)sem++;else pt[k]+=c/(N(b.pr?.[k])||1)}
+  for(const x of b.ing||[]){const k=parteDe(x,b);if(fora[k])continue;const c=custoIng(x);if(c==null)sem++;else pt[k]+=c}
   for(const [id,q] of Object.entries(b.usa||{})){const i=D.itens[id];if(!i||!N(q)||i.cat==='ing'||p[i.cat]==null)continue;if(!N(i.valor))sem++;emb+=N(i.valor)*N(q)}
   const peso=N(b.peso),bolo=Object.values(pt).reduce((a,v)=>a+v,0);for(const k in pt)pt[k]=peso?pt[k]/peso:0;p.ing=peso?bolo/peso:0;
   const desp=p.ing*(fDesp()-1),mo=fMo()*p.ing-p.ing-desp,preco=arred(p.ing*fVenda());
@@ -185,12 +185,12 @@ function novaParte(t,n=''){const y={k:t+uid(),t,n},l=ed.pts,u=l.findLastIndex(z=
 function mostra(y){sel[y.t]=y.k;abertas.add(guia(y))}
 function vaiPara(id,sel){const c=$(id);if(!c)return;c.scrollIntoView({block:'center'});c.focus({preventScroll:true});if(sel)c.select?.()}
 function duplicaIng(de,i,alvo){
-  const l=i==null?ed.ing.filter(x=>parteDe(x)===de):[ed.ing[i]],y0=ed.pts.find(z=>z.k===de),nova=alvo[0]==='+';
+  const l=i==null?ed.ing.filter(x=>parteDe(x)===de):[ed.ing[i]],y0=ed.pts.find(z=>z.k===de),nova=alvo[0]==='+',e0=ed,antes=limpa({ing:ed.ing,pts:ed.pts}),volta=()=>{if(ed===e0)Object.assign(ed,antes);return ed===e0};
   const y=nova?novaParte(alvo.slice(1),i==null&&alvo[1]===y0.t?nomeP(y0)+' (cópia)':''):ed.pts.find(z=>z.k===alvo);
-  let n=0,ult=-1;for(const x of l){const j=x.id?ed.ing.findIndex(z=>z.id===x.id&&parteDe(z)===y.k):-1;if(j>=0){ult=j;continue}ed.ing.push({...x,p:y.k});ult=ed.ing.length-1;n++}
+  let ult=-1;for(const x of l){const j=x.id?ed.ing.findIndex(z=>z.id===x.id&&parteDe(z)===y.k):-1;if(j>=0){ed.ing[j]={...x,p:y.k};ult=j;continue}ed.ing.push({...x,p:y.k});ult=ed.ing.length-1}
   mostra(y);pintaIng();
   if(nova)vaiPara('nm-'+y.k,true);else if(i==null)$('sp-'+guia(y)).scrollIntoView({block:'start'});else vaiPara((l[0].id?'iq':'iv')+ult,true);
-  toast(!n?`Já está em ${nomeP(y)}. Mude a quantidade.`:nova?'Duplicado. Dê um nome e mude as quantidades.':`${n===1?'Duplicado':n+' ingredientes duplicados'} em ${nomeP(y)}. Mude ${n===1?'a quantidade':'as quantidades'}.`);
+  toast(nova?'Duplicado com as mesmas quantidades. Dê um nome.':`Duplicado em ${nomeP(y)} com ${l.length===1?'a mesma quantidade':'as mesmas quantidades'}.`,volta);
 }
 const vIng=(p='')=>ed.ing.map((x,i)=>{
     if(p&&parteDe(x)!==p)return '';
@@ -375,7 +375,7 @@ const digitando=()=>/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName
 function chegou(){if(ed){resumo();return}if(digitando())pend=true;else render()}
 addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!digitando()&&!ed){pend=false;render()}},150));
 function abre(b){
-  if(b.kg&&b.pr){const t=(v,n)=>String(+(N(v)/n).toFixed(4)).replace('.',',');for(const x of b.ing||[]){const n=N(b.pr[parteDe(x,b)])||1;if(n!==1){if(N(x.q))x.q=t(x.q,n);if(N(x.v))x.v=t(x.v,n)}}delete b.pr}
+  delete b.pr;
   if(b.kg){b.pts=partesB(b).filter(y=>y.t!=='x'||y.n!=='Outra parte'||b.ing.some(x=>x.p===y.k));for(const [t,n] of PARTES.slice(0,3))if(!b.pts.some(y=>y.t===t))b.pts.push({k:t+uid(),t,n})}abertas.clear();sel={};ed=b;novo='';render();scrollTo(0,0)}
 function fecha(){ed=null;novo='';render();scrollTo(0,0)}
 function toast(t,des){undo=des||null;$('toast').innerHTML=`<span>${e(t)}</span>${des?'<button data-a="desfaz">Desfazer</button>':''}`;$('toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>$('toast').hidden=true,des?8000:3500)}
