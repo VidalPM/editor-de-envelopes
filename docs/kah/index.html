@@ -54,6 +54,10 @@ nav a[aria-current]{background:#f9a826;color:#2e150c}
 .per{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}.per b{font-size:19px;text-align:center}.per .sec{width:48px;padding:0;flex:none;font-size:22px}
 .vd{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.vd>span{flex:1}.vd>b{white-space:nowrap}.vd .e{background:transparent;color:var(--ink);text-decoration:underline;padding:0 4px}
 .bk{display:grid;grid-template-columns:3em minmax(0,1fr) 7.2em;gap:8px;align-items:center;width:100%;background:transparent;color:var(--ink);font-weight:400;padding:4px 0;min-height:44px;text-align:left;border-radius:6px}.bk i{display:block;height:16px;border-radius:4px;background:#f9a826;min-width:2px}.bk b{text-align:right}
+.avp{margin-bottom:20px;border:2px solid var(--red)}
+#ori{border:0;border-radius:18px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--bg);color:var(--ink);overscroll-behavior:contain}#ori::backdrop{background:rgba(40,15,8,.6)}
+.jt{display:flex;justify-content:space-between;align-items:center;gap:8px}.jt h3{font-size:24px}#ori h4{font:700 20px/1.2 "Baloo 2",Nunito,sans-serif;margin:24px 0 8px}#ori ul{padding-left:20px;margin:0 0 16px}#ori li{margin-bottom:8px}#ori summary{font-weight:700;cursor:pointer;padding:12px 0}#ori details .kv b{text-align:right}
+.al{background:var(--pan);border-radius:14px;padding:14px;margin-bottom:12px}.al>b{font-size:18px}.al .m{margin:8px 0 12px}.al .r button{flex:1 1 auto;padding-left:10px;padding-right:10px}
 .tres{gap:8px}.tres button{flex:1 1 auto;padding-left:8px;padding-right:8px}
 #perg{border:0;border-radius:18px;padding:24px;width:min(340px,calc(100vw - 32px));background:var(--card,var(--bg));color:var(--ink)}#perg::backdrop{background:rgba(40,15,8,.6)}#perg h3{margin:0 0 8px}#perg p{margin:0 0 20px;overflow-wrap:anywhere}#perg div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .lim{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.lim i{display:block;height:100%;background:#f9a826}
@@ -76,6 +80,7 @@ const R=n=>(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 // Aceita "12,50", "12.50" e "1.250,00"
 const N=s=>{s=String(s??'').replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>0?n:0};
 const V=n=>n===''||n==null?'':String(n).replace('.',',');
+const LIMPO='https://vidalpm.github.io/editor-de-envelopes/precos-de-bolos/';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const CATS=[['embalagens','Embalagens'],['etiquetas','Etiquetas'],['ornamentacoes','Ornamentações'],['outros','Outros itens']];
 const INICIAIS={etiqueta:['etiquetas','Etiqueta',.5],fitas:['ornamentacoes','Fitas',''],tecidos:['ornamentacoes','Tecidos','']};
@@ -119,7 +124,7 @@ const avisos=c=>c.sem?`<p class="w">${c.sem==1?'1 item está sem preço ou quant
 function vBolos(){
   const todos=lista(D.bolos);
   if(!todos.length)return pronto?`<section class="card"><h3>Cadastre o primeiro bolo</h3><p>Informe quanto pagou no pacote de cada ingrediente e quanto usou no bolo. O app calcula as despesas, a mão de obra, o lucro e o preço.</p><div class="row r"><button data-a="novo">Cadastrar bolo</button><a class="btn sec" href="#itens">Ver itens e valores</a></div></section>`:'';
-  return `<input id="busca" type="search" aria-label="Buscar bolo ou tipo" placeholder="Buscar bolo ou tipo" value="${e(busca)}" style="margin-bottom:20px"><div id="lb">${vLista()}</div>`;
+  return `${chama()}<input id="busca" type="search" aria-label="Buscar bolo ou tipo" placeholder="Buscar bolo ou tipo" value="${e(busca)}" style="margin-bottom:20px"><div id="lb">${vLista()}</div>`;
 }
 function vLista(){
   const q=busca.trim().toLowerCase(),g={};
@@ -151,7 +156,7 @@ function resumo(){
   $('res').innerHTML=(c.rende>1?`<div class="kv"><span class="m">Ingredientes da receita inteira</span><span>${R(c.receita)}</span></div><p class="m" style="padding:5px 0">Dividido por ${V(c.rende)} bolos. Valores de cada bolo:</p>`:'')+linhas(c)+`<div class="kv"><b>Preço de cada bolo</b><b>${R(c.preco)}</b></div>`+avisos(c)+'<p class="m" style="margin-top:8px">As porcentagens ficam em Ajustes. Entrega e caixa de transporte ficam à parte, no Orçamento.</p>';
   $('pc').textContent='Preço de cada bolo, lucro '+R(c.lucro);$('pp').textContent=R(c.preco);
 }
-function vItens(){return '<p>Quando um valor muda aqui, o preço de todos os bolos que usam o item é recalculado.</p><section><h3>Ingredientes</h3><p class="m">Preço total do pacote e quanto vem nele.</p>'+lista(D.itens).filter(i=>i.cat==='ing').map(i=>{const k=e(i.id),nm=e(i.nome);return `<div class="ig"><div class="ln"><input id="n-${k}" data-it="${k}" data-f="nome" aria-label="Nome do ingrediente" value="${nm}"><button class="x" data-a="itx" data-id="${k}" aria-label="Apagar ${nm}">×</button></div><div class="row"><input id="v-${k}" data-it="${k}" data-f="valor" inputmode="decimal" placeholder="R$" aria-label="Preço do pacote de ${nm}, em reais" value="${e(N(i.valor)?N(i.valor).toFixed(2).replace('.',','):'')}"><span style="flex:none">por</span><input id="t-${k}" data-it="${k}" data-f="qtd" inputmode="decimal" placeholder="Qtd" aria-label="Quanto vem no pacote de ${nm}" value="${e(V(i.qtd))}"><select class="u" id="un-${k}" data-it="${k}" data-f="un" aria-label="Unidade do pacote de ${nm}">${optU(i.un)}</select></div></div>`}).join('')+vNovoIng(false)+'</section><p>Nos itens abaixo, coloque o valor de cada unidade.</p>'+CATS.map(([c,t])=>`<section><h3>${t}</h3>${lista(D.itens).filter(i=>i.cat===c).map(i=>`<div class="ln"><input id="n-${e(i.id)}" data-it="${e(i.id)}" data-f="nome" aria-label="Nome do item" value="${e(i.nome)}"><input class="v" id="v-${e(i.id)}" data-it="${e(i.id)}" data-f="valor" inputmode="decimal" placeholder="R$" aria-label="Valor de ${e(i.nome)}" value="${e(N(i.valor)?N(i.valor).toFixed(2).replace('.',','):'')}"><button class="x" data-a="itx" data-id="${e(i.id)}" aria-label="Apagar ${e(i.nome)}">×</button></div>`).join('')}${vNovo(c)}</section>`).join('')}
+function vItens(){return chama()+'<p>Quando um valor muda aqui, o preço de todos os bolos que usam o item é recalculado.</p><button class="sec" data-a="orienta" style="margin-bottom:24px">Orientações e preços médios</button><section><h3>Ingredientes</h3><p class="m">Preço total do pacote e quanto vem nele.</p>'+lista(D.itens).filter(i=>i.cat==='ing').map(i=>{const k=e(i.id),nm=e(i.nome);return `<div class="ig"><div class="ln"><input id="n-${k}" data-it="${k}" data-f="nome" aria-label="Nome do ingrediente" value="${nm}"><button class="x" data-a="itx" data-id="${k}" aria-label="Apagar ${nm}">×</button></div><div class="row"><input id="v-${k}" data-it="${k}" data-f="valor" inputmode="decimal" placeholder="R$" aria-label="Preço do pacote de ${nm}, em reais" value="${e(N(i.valor)?N(i.valor).toFixed(2).replace('.',','):'')}"><span style="flex:none">por</span><input id="t-${k}" data-it="${k}" data-f="qtd" inputmode="decimal" placeholder="Qtd" aria-label="Quanto vem no pacote de ${nm}" value="${e(V(i.qtd))}"><select class="u" id="un-${k}" data-it="${k}" data-f="un" aria-label="Unidade do pacote de ${nm}">${optU(i.un)}</select></div><p class="w" id="al-${k}" style="margin:6px 0 0">${e(linhaAl(i))}</p></div>`}).join('')+vNovoIng(false)+'</section><p>Nos itens abaixo, coloque o valor de cada unidade.</p>'+CATS.map(([c,t])=>`<section><h3>${t}</h3>${lista(D.itens).filter(i=>i.cat===c).map(i=>`<div class="ln"><input id="n-${e(i.id)}" data-it="${e(i.id)}" data-f="nome" aria-label="Nome do item" value="${e(i.nome)}"><input class="v" id="v-${e(i.id)}" data-it="${e(i.id)}" data-f="valor" inputmode="decimal" placeholder="R$" aria-label="Valor de ${e(i.nome)}" value="${e(N(i.valor)?N(i.valor).toFixed(2).replace('.',','):'')}"><button class="x" data-a="itx" data-id="${e(i.id)}" aria-label="Apagar ${e(i.nome)}">×</button></div>`).join('')}${vNovo(c)}</section>`).join('')}
 function vOrc(){
   const bs=lista(D.bolos);
   return `<div class="ed"><section><label>Cliente<input id="o-cli" data-o="cliente" value="${e(orc.cliente)}" placeholder="Nome (opcional)"></label></section>
@@ -171,6 +176,7 @@ function pintaTot(){const t=totOrc();$('otot').innerHTML=`<div>${t.rows.map(r=>`
 function exemplo(){const d=10*pct('pDesp')/100,m=(10+d)*pct('pMo')/100,l=(10+d)*pct('pLucro')/100;return `Exemplo: ${R(10)} de ingredientes, mais ${R(d)} de despesas, ${R(m)} de mão de obra e ${R(l)} de lucro. Preço: ${R(10+d+m+l)}, mais a embalagem. A mão de obra e o lucro são calculados sobre ingredientes e despesas.`}
 function vAj(){const c=cfg();return `<div class="ed"><section><h3>Porcentagens de todos os bolos</h3><div class="two">${PCT.map(([k,t])=>`<label>${t}, %<input id="c-${k}" data-c="${k}" inputmode="decimal" value="${e(V(pct(k)))}"></label>`).join('')}<label>Arredondar o preço para cima<select id="c-arred" data-c="arred">${[['0','Não arredondar'],['0.5','De 50 em 50 centavos'],['1','Para real inteiro']].map(o=>`<option value="${o[0]}" ${N(c.arred)===+o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></div><p class="m" id="exj" style="margin-top:12px">${exemplo()}</p></section>
   ${window.claude?.use?`<section><h3>Backup no Google Drive</h3><p>A cada mudança, o app salva uma cópia na pasta Backup Kah Ferreira Caseirinhos. Fica um arquivo por dia.</p><p class="m" id="bkinfo" style="margin-bottom:12px"></p><button data-a="bkja" id="bkb">Ativar backup</button></section>`:""}
+  <section><h3>Compartilhar o aplicativo</h3><p>Envie uma versão limpa, sem os seus bolos, preços, vendas nem a sua marca. Cada pessoa coloca o nome, o telefone e a logo da própria empresa, e os dados ficam só no aparelho dela.</p><div class="row r"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Aplicativo para calcular preços de bolos, fazer orçamentos e controlar vendas: '+LIMPO)}">Enviar no WhatsApp</a><button class="sec" data-a="copialink">Copiar link</button></div><p class="m" style="margin-top:12px;overflow-wrap:anywhere">${LIMPO}</p></section>
   <section><h3>Recuperar uma cópia</h3><p>${window.claude?.use?"Baixe o arquivo do Google Drive e escolha aqui, ou cole o texto da cópia.":"Seus bolos e vendas ficam só neste aparelho. Baixe uma cópia toda semana e guarde fora do celular. Para recuperar, escolha o arquivo ou cole o texto."}</p><label style="margin-bottom:12px">Arquivo do backup<input type="file" id="arq" accept=".json,application/json,text/plain"></label><div class="row r"><button class="sec" data-a="copiadados">Copiar meus dados</button>${window.claude?.use?"":`<button class="sec" data-a="baixadados">Baixar cópia</button>`}</div><textarea id="rest" rows="3" aria-label="Colar cópia de segurança" placeholder="Cole aqui a cópia guardada" style="margin:12px 0 8px"></textarea><button class="sec" data-a="restaura">Recuperar dados</button></section></div>`}
 
 /* Vendas: um documento por dia, com as vendas em l */
@@ -233,6 +239,45 @@ function txtMes(){const m=mesV(),x=partes(vendas(m));return['RELATÓRIO MENSAL D
 function txtAno(){const a=anoV(),x=partes(vendas(a+'-'));return['DEMONSTRATIVO DE RECEITA BRUTA '+a+' - MEI',...cab(),'','Receita bruta total: '+R(x.t),'Comércio e indústria: '+R(x.ci),'Serviços: '+R(x.sv),'Teve empregado: '+emp(a),'Limite do MEI em '+a+': '+R(limite(a)),'','Receita mês a mês',...porMes(a).map(m=>m.n+': '+R(soma(m.l))),'','Entrega da DASN-SIMEI: até 31/05/'+(+a+1)].join('\n')}
 function baixa(n,t,m){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([t],{type:m}));l.download=n;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)}
 
+/* Preço médio de mercado: alerta quando o do app está muito abaixo */
+const REFDATA='2026-12-28',REFTXT='dezembro de 2026',ABAIXO=.2;
+const FT={d:['Deral, governo do Paraná','média do Paraná, nov/2026'],u:['Procon de Umuarama (PR)','média de 6 mercados, nov/2026'],c:['Índice Custo por Prato','Paraná, set/2026'],s:['Procon-SP','São Paulo, set/2026'],l:['Lojas de confeitaria na internet','valor do meio entre 7 lojas, dez/2026']};
+// [nome sem acento, nome, preço, quantidade, unidade, fonte]
+const REF=[
+[/^ovos?\b/,'Ovos',8.63,1,'dz','d'],[/^acucar( refinado| cristal| branco)?$/,'Açúcar',16.72,5,'kg','u'],[/^(farinha de )?trigo$/,'Farinha de trigo',3.55,1,'kg','u'],
+[/^oleo( de soja)?$/,'Óleo de soja',7.60,900,'ml','u'],[/^leite( integral| longa vida| uht)?$/,'Leite',5.20,1,'L','d'],[/^manteiga\b/,'Manteiga',11.76,200,'g','d'],
+[/^margarina\b/,'Margarina',4.29,250,'g','c'],[/^leite condensado$/,'Leite condensado',6.19,395,'g','c'],[/^creme de leite$/,'Creme de leite',3,200,'g','c'],
+[/^leite (em po|ninho)\b/,'Leite em pó',18.27,400,'g','c'],[/^chocolate( em po)? 50/,'Chocolate em pó 50%',49.90,1,'kg','l'],[/^fermento( quimico| em po)*$/,'Fermento químico',3.80,100,'g','c'],
+[/^coco ralado\b/,'Coco ralado',6.22,100,'g','c'],[/^(chocolate )?granulado$/,'Granulado',5.10,120,'g','c'],[/^fuba$/,'Fubá',4.43,1,'kg','u'],[/^cenouras?$/,'Cenoura',4.61,1,'kg','d'],
+[/^bananas?\b/,'Banana',3.74,1,'kg','u'],[/^mu[cs]s?arela$/,'Muçarela',48.73,1,'kg','u'],[/^presunto$/,'Presunto',32.51,1,'kg','s'],[/^tomates?$/,'Tomate',16.82,1,'kg','d'],
+[/^cebolas?$/,'Cebola',9.44,1,'kg','d'],[/^alho$/,'Alho',31.12,1,'kg','s'],[/^sal( refinado)?$/,'Sal',2.32,1,'kg','u']];
+const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9% ]/g,' ').replace(/\s+/g,' ').trim();
+// Compara no tamanho do pacote cadastrado. Peso e volume valem 1 para 1 (óleo de 900 ml anotado em g)
+function mercado(i){
+  if(!i||i.cat!=='ing'||!N(i.valor)||!N(i.qtd)||!UN[i.un])return null;const n=semAc(i.nome),r=REF.find(x=>x[0].test(n));if(!r)return null;
+  const a=UN[i.un],b=UN[r[4]];if((a[0]==='un')!==(b[0]==='un'))return null;
+  const med=r[2]/(r[3]*b[1])*N(i.qtd)*a[1];return{med,dif:1-N(i.valor)/med,f:r[5]};
+}
+const marcaP=i=>N(i.valor)+'/'+N(i.qtd)+i.un+'@'+REFDATA;
+const baixo=i=>{const m=mercado(i);return m&&m.dif>=ABAIXO?m:null};
+const alertas=()=>lista(D.itens).map(i=>({i,m:baixo(i)})).filter(x=>x.m&&cfg().precoOk?.[x.i.id]!==marcaP(x.i)).sort((a,b)=>b.m.dif-a.m.dif);
+const usam=id=>Object.values(D.bolos).filter(b=>b.ing?.some(y=>y.id===id)).length;
+const linhaAl=i=>{const m=baixo(i);return m?`Muito abaixo do mercado: a média é ${R(m.med)} por ${V(N(i.qtd))} ${NU[i.un]}.`:''};
+const chama=()=>{const n=alertas().length;return n?`<section class="card avp"><b>${n===1?'1 ingrediente está':n+' ingredientes estão'} com preço muito abaixo do mercado</b><button data-a="orienta">Ver e revisar</button></section>`:''};
+function janela(){
+  const l=alertas(),velha=(Date.now()-new Date(REFDATA+'T12:00'))/864e5>90,fator=(1+pct('pDesp')/100)*(1+pct('pMo')/100+pct('pLucro')/100);
+  return `<div class="jt"><h3 id="ori-t">Orientações de precificação</h3><button class="x" data-a="fechaori" aria-label="Fechar">×</button></div>
+  ${velha?`<p class="w">A pesquisa de preços é de ${REFTXT}. Os valores já podem ter mudado.</p>`:''}
+  ${l.length?`<p>${l.length===1?'Este ingrediente está':'Estes ingredientes estão'} pelo menos 20% abaixo do preço médio. Revise para não vender com prejuízo.</p>${l.map(({i,m})=>{const n=usam(i.id);return `<div class="al"><b>${e(i.nome)}</b><div class="kv"><span>No app</span><b>${R(N(i.valor))}</b></div><div class="kv"><span>Média</span><b>${R(m.med)}</b></div><p class="m">Por ${V(N(i.qtd))} ${NU[i.un]}. Está ${Math.round(m.dif*100)}% abaixo${n?` e entra em ${n} ${n===1?'bolo':'bolos'}`:''}.</p><div class="row r"><button data-a="revisa" data-id="${e(i.id)}">Revisar preço</button><button class="sec" data-a="precook" data-id="${e(i.id)}">Meu preço está certo</button></div></div>`}).join('')}`:'<p><b>Nenhum preço para revisar.</b> Os ingredientes comparados não estão muito abaixo da média, ou você já confirmou o valor.</p>'}
+  <h4>Como manter o preço certo</h4><ul><li>Use o valor da última compra. Revise uma vez por mês e antes da Páscoa e do Natal.</li><li>Comprou em promoção? Cadastre o preço normal, porque a promoção acaba.</li><li>Confira se a quantidade do pacote está certa: 900 g não é 1 kg.</li><li>Cada ${R(1)} que falta no custo tira ${R(fator)} do preço de venda, porque despesas, mão de obra e lucro são calculados sobre ele.</li></ul>
+  <details><summary>Ver os preços médios pesquisados</summary><p class="m">Pacotes grandes costumam sair mais baratos por quilo, e o preço muda de mercado para mercado.</p>${REF.map(r=>`<div class="kv"><span>${r[1]}<br><span class="m">${FT[r[5]][0]}, ${FT[r[5]][1]}</span></span><b>${R(r[2])}<br><span class="m">${V(r[3])} ${NU[r[4]]}</span></b></div>`).join('')}</details>
+  <button data-a="fechaori" class="sec" style="width:100%;margin-top:20px">Fechar</button>`;
+}
+function abreOri(){let d=$('ori');if(!d){d=document.createElement('dialog');d.id='ori';d.setAttribute('aria-labelledby','ori-t');d.onclose=()=>d.remove();document.body.append(d)}d.innerHTML=janela();if(!d.open){d.showModal();d.scrollTop=0}}
+// Abre sozinha uma vez por dia, só se houver o que revisar
+let jaViu=false;
+function avisaPreco(){if(jaViu||!pronto||ed||aba()!=='bolos'||document.querySelector('dialog[open]'))return;jaViu=true;if(!alertas().length)return;try{if(localStorage.getItem('kah-alerta')===hoje())return;localStorage.setItem('kah-alerta',hoje())}catch{return}abreOri()}
+
 /* Navegação */
 const aba=()=>TT[location.hash.slice(1)]?location.hash.slice(1):'bolos';
 function render(){
@@ -243,7 +288,7 @@ function render(){
   document.querySelectorAll('nav a').forEach(x=>x.hash==='#'+a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   $('view').innerHTML=!pronto?'':ed?vEd():{bolos:vBolos,vendas:vVendas,orcamento:vOrc,itens:vItens,ajustes:vAj}[a]();
   if(pronto){if(ed)resumo();else if(a==='orcamento')pintaTot()}
-  pintaBk();
+  pintaBk();setTimeout(avisaPreco,400);
   if(f&&$(f)&&el!==$(f)){$(f).focus({preventScroll:true});if(mant)$(f).value=val;try{$(f).setSelectionRange(sel,sel)}catch{}}
 }
 // Dado novo chegando: não redesenha enquanto alguém digita
@@ -342,6 +387,11 @@ const A={
   baixadados(){baixa('kah-ferreira-copia-'+hoje()+'.json',JSON.stringify(dados()),'application/json')},
   baixacsv(){const c=x=>'"'+String(x??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',a=anoV();
     baixa(`vendas-${a}.csv`,'\ufeff'+[['Data','Produto','Quantidade','Preço','Total','Tipo','Pagamento','Nota fiscal'],...vendas(a+'-').map(v=>[brD(v.d),v.n,V(v.q),V(v.p.toFixed(2)),V(tV(v).toFixed(2)),TIPOS[v.k],v.pg,v.nf?'Sim':'Não'])].map(l=>l.map(c).join(';')).join('\r\n'),'text/csv')},
+  orienta(){abreOri()},
+  fechaori(){$('ori')?.close()},
+  revisa(b){const id=b.dataset.id;$('ori')?.close();location.hash='itens';setTimeout(()=>{if(aba()==='itens'&&!$('v-'+id))render();const c=$('v-'+id);if(c){c.scrollIntoView({block:'center'});c.focus({preventScroll:true});c.select()}},120)},
+  async precook(b){const i=D.itens[b.dataset.id];if(i&&await grava('config','geral',{...cfg(),precoOk:{...cfg().precoOk,[b.dataset.id]:marcaP(i)}})){render();abreOri()}},
+  copialink(){copia(LIMPO)},
   copiaorc(){copia(totOrc().txt)},
   bkja(){backup(true)},
   copiadados(){copia(JSON.stringify(dados()))},
@@ -372,7 +422,7 @@ addEventListener('change',async ev=>{const t=ev.target,d=t.dataset;
   if(t.id==='nu'){if($('nuu'))$('nuu').innerHTML=optU(t.value==='dz'?'un':t.value,UN[t.value][0]);return}
   if(t.id==='ing-add'&&t.value){const un=D.itens[t.value].un;ed.ing.push({id:t.value,q:'',u:un==='dz'?'un':un==='kg'?'g':un==='L'?'ml':un});pintaIng();$('iq'+(ed.ing.length-1)).focus();return}
   if(t.id==='o-add'&&t.value){const x=orc.l.find(x=>x.id===t.value);if(x)x.q=String(N(x.q)+1);else orc.l.push({id:t.value,q:'1'});guardaOrc();render()}
-  else if(d.it){const i=D.itens[d.it];if(!i)return;const v=d.f==='valor'||d.f==='qtd'?N(t.value)||'':t.value.trim();if(d.f==='nome'&&!v){t.value=i.nome;return}if(v===i[d.f])return;D.itens[d.it]={...i,[d.f]:v};if(d.f==='valor')t.value=v?v.toFixed(2).replace('.',','):'';if(await grava('itens',d.it,D.itens[d.it]))toast('Salvo')}
+  else if(d.it){const i=D.itens[d.it];if(!i)return;const v=d.f==='valor'||d.f==='qtd'?N(t.value)||'':t.value.trim();if(d.f==='nome'&&!v){t.value=i.nome;return}if(v===i[d.f])return;D.itens[d.it]={...i,[d.f]:v};if(d.f==='valor')t.value=v?v.toFixed(2).replace('.',','):'';if(await grava('itens',d.it,D.itens[d.it])){const al=$('al-'+d.it),t2=linhaAl(D.itens[d.it]);if(al)al.textContent=t2;toast(t2?'Salvo. O preço está muito abaixo do mercado.':'Salvo')}}
   else if(d.c){const tx=d.c.startsWith('mei'),v=tx?t.value.trim():t.value.trim()===''?'':N(t.value);D.config.geral={...cfg(),[d.c]:v};if(!tx){if(v===''&&t.id!=='c-arred')t.value=V(pct(d.c));$('exj').textContent=exemplo()}if(await grava('config','geral',D.config.geral)){if(tx){if(digitando())pend=true;else render()}toast('Salvo')}}
 });
 addEventListener('hashchange',()=>{if(ed)return;novo='';render();scrollTo(0,0)});
