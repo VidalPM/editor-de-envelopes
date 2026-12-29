@@ -59,7 +59,7 @@ nav a[aria-current]{background:#f9a826;color:#2e150c}
 .jt{display:flex;justify-content:space-between;align-items:center;gap:8px}.jt h3{font-size:24px}#ori h4{font:700 20px/1.2 "Baloo 2",Nunito,sans-serif;margin:24px 0 8px}#ori ul{padding-left:20px;margin:0 0 16px}#ori li{margin-bottom:8px}#ori summary{font-weight:700;cursor:pointer;padding:12px 0}#ori details .kv b{text-align:right}
 .al{background:var(--pan);border-radius:14px;padding:14px;margin-bottom:12px}.al>b{font-size:18px}.al .m{margin:8px 0 12px}.al .r button{flex:1 1 auto;padding-left:10px;padding-right:10px}
 .dois{grid-template-columns:1fr 1fr}.big small{font:600 16px Nunito,sans-serif}.p-m{--c:#f9a826;--t:#2e150c}.pt{border:2px solid var(--c);border-radius:16px;padding:0 12px 14px;background:color-mix(in srgb,var(--c) 9%,var(--bg))}.p-r{--c:#b3322b;--t:#fff}.p-c{--c:light-dark(#4b2114,#8a5038);--t:#fff}.p-x{--c:#66752b;--t:#fff}.p-o{--c:#e3c19a;--t:#2e150c}.pt .ig .row{gap:6px}.pt .qt{width:70px;flex:none}.pt .u{flex:none}.pt .ig .row .u:not([data-f=por]){width:98px;padding-left:8px;padding-right:4px}
-.pt>.kv{position:sticky;top:0;z-index:2;align-items:center;border:0;background:var(--c);color:var(--t);margin:-2px -14px 12px;padding:10px 14px;border-radius:16px 16px 0 0}.pt>.kv h3{margin:0;font-size:24px}.pt>.kv b{font-size:15px}
+.pt>.kv{position:sticky;top:0;z-index:2;align-items:center;border:0;background:var(--c);color:var(--t);margin:-2px -14px 12px;padding:10px 14px;border-radius:16px 16px 0 0}.pt>button.kv{width:calc(100% + 28px);font:inherit;text-align:left;justify-content:flex-start;gap:10px;box-shadow:none;cursor:pointer}.pt>button.kv .tt{flex:1;min-width:0;font:700 22px/1.15 "Baloo 2",Nunito,sans-serif;overflow-wrap:anywhere}.pt>button.kv small{display:block;font:600 14px Nunito,sans-serif}.pt>button.kv b{text-align:right}.pt>button.kv svg{flex:none;transition:transform .15s}.pt.ab>button.kv svg{transform:rotate(180deg)}.pt:not(.ab){padding-bottom:0}.pt:not(.ab)>button.kv{margin-bottom:-2px;border-radius:14px}.ed .pt{margin-bottom:12px}.ed #partes{margin-bottom:12px}.dup{margin-top:8px;font-size:16px}.novas{display:grid;gap:8px;margin:0 0 20px}@media(prefers-reduced-motion:reduce){.pt>button.kv svg{transition:none}}.pt>.kv b{font-size:15px}
 .cor{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--c);margin-right:8px;vertical-align:-1px}
 .okg{border-bottom:1px solid var(--line);padding-bottom:8px}.okg .ln{border:0}
 .tres{gap:8px}.tres button{flex:1 1 auto;padding-left:8px;padding-right:8px}
@@ -89,7 +89,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const CATS=[['embalagens','Embalagens'],['etiquetas','Etiquetas'],['ornamentacoes','Ornamentações'],['outros','Outros itens']];
 const INICIAIS={etiqueta:['etiquetas','Etiqueta',.5],fitas:['ornamentacoes','Fitas',''],tecidos:['ornamentacoes','Tecidos','']};
 const TT={bolos:'Bolos',vendas:'Vendas',orcamento:'Orçamento',itens:'Itens e valores',ajustes:'Ajustes'};
-let D={itens:{},bolos:{},config:{},vendas:{}}, ed=null, pronto=false, store=null, busca='', undo=null, tmr, novo='', novoP='', div='un';
+let D={itens:{},bolos:{},config:{},vendas:{}}, ed=null, pronto=false, store=null, busca='', undo=null, tmr, novo='', novoP='', div='un', abertas=new Set();
 const orc0=()=>({cliente:'',l:[],entrega:'',cq:'',cv:''});
 let orc=orc0();try{orc={...orc0(),...JSON.parse(localStorage.getItem('kah-orc')||'{}')}}catch{}
 const guardaOrc=()=>{try{localStorage.setItem('kah-orc',JSON.stringify(orc))}catch{}};
@@ -120,18 +120,22 @@ function custoIng(x){
 const lista=o=>Object.entries(o).map(([id,d])=>({id,...d})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
 
 // Bolo por quilo: p em cada ingrediente diz a parte; as quantidades são as deste bolo (pr, rendimento em bolos, só existe em cadastro antigo)
-const PARTES=[['m','Massa'],['r','Recheio'],['c','Cobertura'],['x','Outra parte']];
+// b.pts guarda as partes do bolo: k chave, t tipo, n nome, off fora do preço. Sem pts, vale uma de cada tipo
+const PARTES=[['m','Massa'],['r','Recheio'],['c','Cobertura'],['x','Outra parte']],NOVA={m:'Nova massa',r:'Novo recheio',c:'Nova cobertura',x:'Nova outra parte'};
+const SUG={m:['Massa branca','Massa de chocolate','Massa mista'],r:['Recheio de chocolate','Recheio de chocolate branco'],c:['Cobertura de chocolate','Cobertura de chocolate branco']};
+const partesB=b=>b.pts?.length?b.pts:PARTES.map(([k,n])=>({k,t:k,n}));
+const nomeP=y=>(y.n||'').trim()||NOVA[y.t]||'Parte';
 const fDesp=()=>1+pct('pDesp')/100,fMo=()=>fDesp()*(1+pct('pMo')/100),fVenda=()=>fDesp()*(1+pct('pMo')/100+pct('pLucro')/100);
-const naParte=p=>({m:' na massa',r:' no recheio',c:' na cobertura',x:' em outra parte'})[p]||'';
-const parteDe=x=>PARTES.some(y=>y[0]===x.p)?x.p:'m';
+const naParte=p=>p&&ed?.kg?({m:' na massa',r:' no recheio',c:' na cobertura',x:' nesta parte'})[partesB(ed).find(y=>y.k===p)?.t]||'':'';
+const parteDe=(x,b=ed)=>{const l=partesB(b);return l.some(y=>y.k===x.p)?x.p:l[0].k};
 function calcKg(b){
-  const p={ing:0},pt={m:0,r:0,c:0,x:0};let sem=0,emb=0;for(const [c] of CATS)p[c]=0;
-  for(const x of b.ing||[]){const c=custoIng(x),k=parteDe(x);if(c==null)sem++;else pt[k]+=c/(N(b.pr?.[k])||1)}
+  const p={ing:0},ps=partesB(b),pt={},fora={};for(const y of ps){pt[y.k]=0;fora[y.k]=y.off}let sem=0,emb=0;for(const [c] of CATS)p[c]=0;
+  for(const x of b.ing||[]){const k=parteDe(x,b);if(fora[k])continue;const c=custoIng(x);if(c==null)sem++;else pt[k]+=c/(N(b.pr?.[k])||1)}
   for(const [id,q] of Object.entries(b.usa||{})){const i=D.itens[id];if(!i||!N(q)||i.cat==='ing'||p[i.cat]==null)continue;if(!N(i.valor))sem++;emb+=N(i.valor)*N(q)}
-  const peso=N(b.peso),bolo=pt.m+pt.r+pt.c+pt.x;for(const k in pt)pt[k]=peso?pt[k]/peso:0;p.ing=peso?bolo/peso:0;
+  const peso=N(b.peso),bolo=Object.values(pt).reduce((a,v)=>a+v,0);for(const k in pt)pt[k]=peso?pt[k]/peso:0;p.ing=peso?bolo/peso:0;
   const desp=p.ing*(fDesp()-1),mo=fMo()*p.ing-p.ing-desp,preco=arred(p.ing*fVenda());
   const opc=(b.opc||[]).filter(o=>o.n&&N(o.v)).map(o=>({n:o.n,por:o.por,custo:N(o.v)*fMo(),preco:arred(N(o.v)*fVenda(),true)}));
-  return{kg:true,p,pt,peso,bolo,emb,opc,itens:0,rende:1,receita:bolo,mo,desp,preco,lucro:preco-p.ing-mo-desp,sem};
+  return{kg:true,p,pt,ps,peso,bolo,emb,opc,itens:0,rende:1,receita:bolo,mo,desp,preco,lucro:preco-p.ing-mo-desp,sem};
 }
 function arred(v,simples){let x=Math.round(v*100)/100;const st=simples?0:N(cfg().arred);return st&&x?Math.ceil(Math.round(x/st*1e4)/1e4)*st:x}
 // Uma linha do orçamento: total, custo e texto
@@ -152,7 +156,7 @@ function calc(b){
   if(st&&preco)preco=Math.ceil(Math.round(preco/st*1e4)/1e4)*st;
   return{p,itens,rende,receita,mo,desp,preco,lucro:preco-p.ing-itens-mo-desp,sem};
 }
-const linhas=c=>(c.kg?[...PARTES.filter(y=>y[0]!=='x'||c.pt.x).map(y=>[`<i class="cor p-${y[0]}"></i>${y[1]}`,c.pt[y[0]]]),[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro]]:[['Ingredientes',c.p.ing],[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro],['Embalagem e itens',c.itens]]).map(l=>`<div class="kv"><span>${l[0]}</span><b>${R(l[1])}</b></div>`).join('');
+const linhas=c=>(c.kg?[...c.ps.filter(y=>c.pt[y.k]).map(y=>[`<i class="cor p-${y.t}"></i>${e(nomeP(y))}`,c.pt[y.k]]),[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro]]:[['Ingredientes',c.p.ing],[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro],['Embalagem e itens',c.itens]]).map(l=>`<div class="kv"><span>${l[0]}</span><b>${R(l[1])}</b></div>`).join('');
 const avisos=c=>c.sem?`<p class="w">${c.sem==1?'1 item está sem preço ou quantidade':c.sem+' itens estão sem preço ou quantidade'}</p>`:'';
 
 /* Telas */
@@ -169,12 +173,26 @@ function vLista(){
   return Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>`<section><h3>${e(t)}</h3><div class="grid">${g[t].map(b=>{const c=calc(b),em=Object.keys(b.usa||{}).filter(i=>N(b.usa[i])&&D.itens[i]?.cat==='embalagens').map(i=>D.itens[i].nome);
     return `<article class="card"><h3>${e(b.nome)}</h3><div class="big">${R(c.preco)}${b.kg?'<small> por kg</small>':''}</div>${b.kg&&!c.peso?'<p class="w">Falta o peso do bolo pronto</p>':''}<div>${linhas(c)}</div><p class="m">Embalagem: ${e(em.join(', ')||'nenhuma')}${c.emb?`. Mais ${R(c.emb)} por bolo`:''}</p>${c.opc?.length?`<p class="m">Opcionais: ${c.opc.map(o=>`${e(o.n)} (${R(o.preco)} por ${o.por==='kg'?'kg':'bolo'})`).join(', ')}</p>`:''}${avisos(c)}<div class="row r tres" style="margin-top:auto"><button data-a="editar" data-id="${e(b.id)}">Editar</button><button class="sec" data-a="duplicar" data-id="${e(b.id)}">Duplicar</button><button class="sec" data-a="excluir" data-id="${e(b.id)}" style="color:var(--red)">Excluir</button></div></article>`}).join('')}</div></section>`).join('')||'<p>Nenhum bolo com esse nome.</p>';
 }
+// i é o ingrediente; sem i, duplica a parte inteira
+const vDup=(p,i)=>`<select class="dup" data-dup="${p}" ${i==null?'':`data-i="${i}"`} aria-label="${i==null?'Duplicar todos os ingredientes':'Duplicar este ingrediente'} para outra parte"><option value="">${i==null?'Duplicar tudo para…':'Duplicar para…'}</option>${partesB(ed).filter(y=>y.k!==p).map(y=>`<option value="${e(y.k)}">${e(nomeP(y))}</option>`).join('')}${PARTES.map(([t])=>`<option value="+${t}">+ ${NOVA[t]}</option>`).join('')}</select>`;
+const cabP=(k,t,n)=>`<section class="pt p-${t}${abertas.has(k)?' ab':''}" id="sp-${k}"><button type="button" class="kv" data-a="parte" data-k="${k}" aria-expanded="${abertas.has(k)}" aria-controls="cp-${k}"><span class="tt"><span id="pn-${k}">${e(n)}</span><small id="pq-${k}"></small></span><b id="pt-${k}"></b><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6 6 6-6"/></svg></button><div id="cp-${k}" ${abertas.has(k)?'':'hidden'}>`;
+const vPartes=()=>[...partesB(ed)].map(y=>`${cabP(y.k,y.t,nomeP(y))}<label>Nome desta parte<input id="nm-${y.k}" data-pn="${y.k}" list="nomes-${y.t}" value="${e(y.n)}" placeholder="Ex.: ${({m:'Massa de chocolate',r:'Recheio de ninho',c:'Cobertura de brigadeiro',x:'Calda'})[y.t]}"></label><div id="ings-${y.k}">${vIng(y.k)}</div><div style="margin-top:18px">${ed.ing.some(x=>parteDe(x)===y.k)?vDup(y.k):''}<label style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="checkbox" data-po="${y.k}" ${y.off?'':'checked'} style="width:22px;height:22px;flex:none;margin:0"><span>Somar no preço deste bolo</span></label>${partesB(ed).length>1?`<button class="sec" data-a="partex" data-k="${y.k}" style="color:var(--red);margin-top:12px">Excluir esta parte</button>`:''}</div></div></section>`).join('');
+function novaParte(t,n=''){const y={k:t+uid(),t,n},l=ed.pts,u=l.findLastIndex(z=>z.t===t),o='mrcx';l.splice(u<0?l.filter(z=>o.indexOf(z.t)<o.indexOf(t)).length:u+1,0,y);return y}
+function vaiPara(id,sel){const c=$(id);if(!c)return;c.scrollIntoView({block:'center'});c.focus({preventScroll:true});if(sel)c.select?.()}
+function duplicaIng(de,i,alvo){
+  const l=i==null?ed.ing.filter(x=>parteDe(x)===de):[ed.ing[i]],y0=ed.pts.find(z=>z.k===de),nova=alvo[0]==='+';
+  const y=nova?novaParte(alvo.slice(1),i==null&&alvo[1]===y0.t?nomeP(y0)+' (cópia)':''):ed.pts.find(z=>z.k===alvo);
+  let n=0,ult=-1;for(const x of l){const j=x.id?ed.ing.findIndex(z=>z.id===x.id&&parteDe(z)===y.k):-1;if(j>=0){ult=j;continue}ed.ing.push({...x,p:y.k});ult=ed.ing.length-1;n++}
+  abertas.add(y.k);pintaIng();
+  if(nova)vaiPara('nm-'+y.k,true);else if(i==null)$('sp-'+y.k).scrollIntoView({block:'start'});else vaiPara((l[0].id?'iq':'iv')+ult,true);
+  toast(!n?`Já está em ${nomeP(y)}. Mude a quantidade.`:nova?'Duplicado. Dê um nome e mude as quantidades.':`${n===1?'Duplicado':n+' ingredientes duplicados'} em ${nomeP(y)}. Mude ${n===1?'a quantidade':'as quantidades'}.`);
+}
 const vIng=(p='')=>ed.ing.map((x,i)=>{
     if(p&&parteDe(x)!==p)return '';
     const it=D.itens[x.id],tira=`<button class="x" data-a="ingx" data-i="${i}" aria-label="Remover ingrediente">×</button>`;
-    if(!x.id)return `<div class="ln"><input id="in${i}" data-ing="${i}" data-f="n" aria-label="Descrição" placeholder="Ex.: Cobertura" value="${e(x.n)}"><input class="v" id="iv${i}" data-ing="${i}" data-f="v" inputmode="decimal" aria-label="Valor em reais" placeholder="R$" value="${e(x.v)}">${tira}</div>`;
+    if(!x.id)return `<div class="ln"><input id="in${i}" data-ing="${i}" data-f="n" aria-label="Descrição" placeholder="Ex.: Cobertura" value="${e(x.n)}"><input class="v" id="iv${i}" data-ing="${i}" data-f="v" inputmode="decimal" aria-label="Valor em reais" placeholder="R$" value="${e(x.v)}">${tira}</div>${p?vDup(p,i):''}`;
     if(!it)return `<div class="ig"><div class="row"><span>Ingrediente apagado em Itens</span>${tira}</div></div>`;
-    return `<div class="ig"><div class="row"><span><b>${e(it.nome)}</b><br><span class="m">${e(pacote(it))}</span></span>${tira}</div><div class="row"><span>Usei</span><input class="qt" id="iq${i}" data-ing="${i}" data-f="q" inputmode="decimal" aria-label="Quanto usou de ${e(it.nome)}" placeholder="Qtd" value="${e(x.q)}"><select class="u" id="iu${i}" data-ing="${i}" data-f="u" aria-label="Unidade">${optU(x.u,UN[it.un]?.[0])}</select><b class="g" style="text-align:right" id="ic${i}"></b></div></div>`}).join('')
+    return `<div class="ig"><div class="row"><span><b>${e(it.nome)}</b><br><span class="m">${e(pacote(it))}</span></span>${tira}</div><div class="row"><span>Usei</span><input class="qt" id="iq${i}" data-ing="${i}" data-f="q" inputmode="decimal" aria-label="Quanto usou de ${e(it.nome)}" placeholder="Qtd" value="${e(x.q)}"><select class="u" id="iu${i}" data-ing="${i}" data-f="u" aria-label="Unidade">${optU(x.u,UN[it.un]?.[0])}</select><b class="g" style="text-align:right" id="ic${i}"></b></div>${p?vDup(p,i):''}</div>`}).join('')
   +(()=>{const l=lista(D.itens).filter(i=>i.cat==='ing'&&!ed.ing.some(x=>x.id===i.id&&(!p||parteDe(x)===p)));return l.length?`<select id="ing-add${p}" data-p="${p}" aria-label="Escolher ingrediente já cadastrado" style="margin-top:12px"><option value="">${p?`Pôr ingrediente${naParte(p)}`:"Escolher ingrediente já cadastrado"}…</option>${l.map(i=>`<option value="${e(i.id)}">${e(i.nome)}</option>`).join('')}</select>`:''})()
   +vNovoIng(true,p)+(novo==='ing'&&novoP===p?'':` <button class="sec" data-a="ingfixo" data-p="${p}" style="margin-top:12px">${p?"Valor pronto"+naParte(p):"Colocar um valor pronto"}</button>`);
 const vNovoIng=(usei,p='')=>novo==='ing'&&novoP===p?`<form class="cx" data-novo="ing"><div class="two"><label>Ingrediente<input id="nn" required placeholder="Ex.: Ovos"></label><label>Preço total que pagou, em R$<input id="nv" inputmode="decimal" required placeholder="Ex.: 15,00"></label><label>Quanto vem no pacote<input id="nq" inputmode="decimal" required placeholder="Ex.: 12"></label><label>Unidade do pacote<select id="nu">${optU('un')}</select></label>${usei?`<label>Quanto usou na receita<input id="nuq" inputmode="decimal" placeholder="Ex.: 3"></label><label>Unidade do que usou<select id="nuu">${optU('un','un')}</select></label>`:''}</div><div class="row r"><button>Incluir ingrediente${naParte(p)}</button><button type="button" class="sec" data-a="fechanovo">Cancelar</button></div></form>`:`<button class="sec" data-a="abrenovo" data-c="ing" data-p="${p}" style="margin-top:12px">${p?"Novo ingrediente"+naParte(p):"Cadastrar novo ingrediente"}</button>`;
@@ -184,8 +202,8 @@ const vOpc=()=>(ed.opc||[]).map((o,i)=>`<div class="ig"><div class="ln"><input i
 function vEdKg(){
   const tipos=[...new Set(lista(D.bolos).filter(b=>b.kg).map(b=>b.tipo).filter(Boolean))];
   return `<div class="ed"><section class="two"><label>Nome do bolo<input id="b-nome" data-k="nome" value="${e(ed.nome)}" placeholder="Ex.: Chocolate com ninho"></label><label>Tipo<input id="b-tipo" data-k="tipo" list="tipos" value="${e(ed.tipo)}" placeholder="Ex.: Aniversário"></label><datalist id="tipos">${tipos.map(t=>`<option value="${e(t)}">`).join('')}</datalist><label>Peso do bolo pronto, em kg<input id="b-peso" data-k="peso" inputmode="decimal" value="${e(ed.peso)}" placeholder="Ex.: 2,5"></label></section><p class="m" style="margin-bottom:20px">Pese o bolo montado, já com recheio e cobertura. Nos ingredientes, coloque só o que foi neste bolo. O app divide o custo por esse peso.</p>
-  ${PARTES.map(([k,t])=>`<section class="pt p-${k}"><div class="kv"><h3>${t}</h3><b id="pt-${k}"></b></div><div id="ings-${k}">${vIng(k)}</div></section>`).join('')}
-  <section class="pt p-o"><div class="kv"><h3>Opcionais</h3></div><p class="m">O que o cliente pode escolher a mais. Coloque quanto custa para você. O app soma despesas, mão de obra e lucro.</p><div id="opcs">${vOpc()}</div></section><p>Nos itens abaixo, marque o que vai em <b>cada bolo</b>. Eles são cobrados uma vez por bolo, fora do preço do quilo.</p>
+  ${PARTES.map(([t])=>`<datalist id="nomes-${t}">${[...new Set([...(SUG[t]||[]),...Object.values(D.bolos).flatMap(b=>b.pts||[]).filter(y=>y.t===t).map(y=>y.n)])].filter(Boolean).map(n=>`<option value="${e(n)}">`).join('')}</datalist>`).join('')}<p class="m">Toque em uma parte para abrir. Toque de novo para recolher.</p><div id="partes">${vPartes()}</div><div class="novas">${['m','r','c'].map(t=>`<select data-nv="${t}" aria-label="Criar ${NOVA[t].toLowerCase()}"><option value="">+ ${NOVA[t]}…</option>${SUG[t].map(n=>`<option>${n}</option>`).join('')}<option value="+">Outro nome…</option></select>`).join('')}<button class="sec" data-a="partenova" data-k="x">+ Nova outra parte</button></div>
+  ${cabP('o','o','Opcionais')}<p class="m">O que o cliente pode escolher a mais. Coloque quanto custa para você. O app soma despesas, mão de obra e lucro.</p><div id="opcs">${vOpc()}</div></div></section><p>Nos itens abaixo, marque o que vai em <b>cada bolo</b>. Eles são cobrados uma vez por bolo, fora do preço do quilo.</p>
   <div id="usos">${vUsos()}</div><section><h3>Resumo por quilo</h3><div id="res"></div></section>
   <div class="row r"><button class="sec" data-a="voltar">Voltar sem salvar</button>${ed.id?`<button class="sec" data-a="apagar" style="color:var(--red)">Excluir bolo</button>`:''}</div></div>`;
 }
@@ -202,7 +220,7 @@ function resumo(){
   const c=calc(ed);
   ed.ing.forEach((x,i)=>{const o=$('ic'+i);if(o){const v=custoIng(x);o.textContent=v==null?'R$ –':R(v)}});
   if(ed.kg){
-    const f=fVenda();for(const [k] of PARTES){const q=c.pt[k];$('pt-'+k).textContent=q?R(q*f)+' por kg':''}
+    const f=fVenda();for(const y of c.ps){const q=c.pt[y.k],n=ed.ing.filter(x=>parteDe(x)===y.k).length;$('pt-'+y.k).textContent=y.off?'Fora do preço':q?R(q*f)+' por kg':'';$('pq-'+y.k).textContent=n?n+(n===1?' ingrediente':' ingredientes'):'Vazio'}{const n=(ed.opc||[]).length;$('pq-o').textContent=n?n+(n===1?' opcional':' opcionais'):'Nenhum'}
     (ed.opc||[]).forEach((o,i)=>{const x=$('oc'+i);if(x)x.textContent=N(o.v)?'Cobrar '+R(arred(N(o.v)*f,true)):''});
     $('res').innerHTML=(c.peso?`<div class="kv"><span class="m">Ingredientes do bolo de ${V(c.peso)} kg</span><span>${R(c.bolo)}</span></div><p class="m" style="padding:5px 0">Valores de cada quilo:</p>`:'<p class="w">Coloque o peso do bolo pronto para calcular o preço do quilo.</p>')+linhas(c)+`<div class="kv"><b>Preço do quilo</b><b>${R(c.preco)}</b></div>${c.emb?`<div class="kv"><span>Embalagem e itens, por bolo</span><b>${R(c.emb)}</b></div>`:''}${c.peso?`<div class="kv"><b>Este bolo de ${V(c.peso)} kg</b><b>${R(c.preco*c.peso+c.emb)}</b></div>`:''}`+avisos(c)+'<p class="m" style="margin-top:8px">No alto de cada parte aparece quanto ela pesa no preço do quilo. As porcentagens ficam em Ajustes.</p>';
     $('pc').textContent='Preço do quilo, lucro '+R(c.lucro);$('pp').textContent=R(c.preco);return;
@@ -351,8 +369,8 @@ const digitando=()=>/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName
 function chegou(){if(ed){resumo();return}if(digitando())pend=true;else render()}
 addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!digitando()&&!ed){pend=false;render()}},150));
 function abre(b){
-  if(b.kg&&b.pr){const t=(v,n)=>String(+(N(v)/n).toFixed(4)).replace('.',',');for(const x of b.ing||[]){const n=N(b.pr[parteDe(x)])||1;if(n!==1){if(N(x.q))x.q=t(x.q,n);if(N(x.v))x.v=t(x.v,n)}}delete b.pr}
-  ed=b;novo='';render();scrollTo(0,0)}
+  if(b.kg&&b.pr){const t=(v,n)=>String(+(N(v)/n).toFixed(4)).replace('.',',');for(const x of b.ing||[]){const n=N(b.pr[parteDe(x,b)])||1;if(n!==1){if(N(x.q))x.q=t(x.q,n);if(N(x.v))x.v=t(x.v,n)}}delete b.pr}
+  if(b.kg&&!b.pts?.length)b.pts=partesB(b);abertas.clear();ed=b;novo='';render();scrollTo(0,0)}
 function fecha(){ed=null;novo='';render();scrollTo(0,0)}
 function toast(t,des){undo=des||null;$('toast').innerHTML=`<span>${e(t)}</span>${des?'<button data-a="desfaz">Desfazer</button>':''}`;$('toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>$('toast').hidden=true,des?8000:3500)}
 
@@ -406,7 +424,7 @@ function confirma(t,p){return new Promise(ok=>{document.getElementById('perg')?.
   d.onclose=()=>{d.remove();ok(d.returnValue==='s')};document.body.append(d);d.showModal()})}
 async function tiraBolo(id){const v=D.bolos[id];if(!v||!await confirma('Excluir este bolo?',`Deseja mesmo excluir "${v.nome}"?`))return false;if(!await grava('bolos',id))return false;toast('Bolo excluído',()=>grava('bolos',id,v));return true}
 const novoBolo=()=>div==='kg'?{kg:true,nome:'',tipo:'',peso:'',ing:[],opc:[],usa:{}}:{nome:'',tipo:'',rende:'',ing:[],usa:{}};
-function pintaIng(){if(ed.kg)for(const [k] of PARTES)$('ings-'+k).innerHTML=vIng(k);else $('ings').innerHTML=vIng();resumo()}
+function pintaIng(){if(ed.kg)$('partes').innerHTML=vPartes();else $('ings').innerHTML=vIng();resumo()}
 function pintaNovo(){if(ed){$('usos').innerHTML=vUsos();pintaIng()}else render()}
 // Líquidos vindos da planilha: a embalagem é em volume, mas foi anotada como peso
 // Preços da planilha muito abaixo do mercado: sobem uma vez só, e só se ninguém mudou o valor
@@ -414,7 +432,10 @@ async function corrige(precos=!cfg().ajP){let m=0;
   if(precos&&D.itens['pl-tomate']){for(const [id,de,para,q] of [['pl-tomate',5,15.99,1000],['pl-cebola',6,8.99,1000],['pl-presunto',20,32.51,1000],['pl-sal',1.5,2.32,1000],['pl-granulado',2,3.82,90]]){const i=D.itens[id];if(i&&N(i.valor)===de&&N(i.qtd)===q&&i.un==='g'&&await grava('itens',id,{...i,valor:para}))m++}await grava('config','geral',{...cfg(),ajP:1})}
   for(const [id,q,nq,un] of [['pl-oleo',900,900,'ml'],['pl-oleo-de-coco',200,200,'ml'],['pl-leite',1000,1,'L']]){const i=D.itens[id];if(i?.un==='g'&&N(i.qtd)===q&&await grava('itens',id,{...i,qtd:nq,un}))m++}if(m)chegou()}
 const A={
-  novo(){abre(novoBolo())},
+  novo(){const b=novoBolo();if(b.kg)b.pts=[['m','m','Massa'],['r','r','Recheio de chocolate'],['r2','r','Recheio de chocolate branco'],['c','c','Cobertura'],['x','x','Outra parte']].map(([k,t,n])=>({k,t,n}));abre(b)},
+  parte(b){const k=b.dataset.k,ab=!abertas.has(k);ab?abertas.add(k):abertas.delete(k);$('sp-'+k).classList.toggle('ab',ab);$('cp-'+k).hidden=!ab;b.setAttribute('aria-expanded',ab);if(!ab&&b.getBoundingClientRect().top<1)$('sp-'+k).scrollIntoView({block:'start'})},
+  partenova(b){const y=novaParte(b.dataset.k);abertas.add(y.k);pintaIng();vaiPara('nm-'+y.k)},
+  async partex(b){const k=b.dataset.k,y=ed.pts.find(z=>z.k===k),n=ed.ing.filter(x=>parteDe(x)===k).length;if(n&&!await confirma('Excluir esta parte?',`Deseja mesmo excluir "${nomeP(y)}" com ${n===1?'1 ingrediente':n+' ingredientes'}?`))return;ed.ing=ed.ing.filter(x=>parteDe(x)!==k);ed.pts=ed.pts.filter(z=>z!==y);if(novoP===k)novo='';pintaIng();toast('Parte excluída')},
   divide(b){div=b.dataset.k;busca='';render()},
   opcnovo(){(ed.opc??=[]).push({n:'',v:'',por:'kg'});$('opcs').innerHTML=vOpc();resumo();$('on'+(ed.opc.length-1)).focus()},
   opcx(b){ed.opc.splice(+b.dataset.i,1);$('opcs').innerHTML=vOpc();resumo()},
@@ -422,7 +443,7 @@ const A={
   duplicar(b){const c=limpa(D.bolos[b.dataset.id]);abre({...novoBolo(),...c,nome:c.nome+' (cópia)'})},
   voltar:fecha,
   async salvar(b){if(!ed.nome.trim()){toast('Coloque o nome do bolo');$('b-nome').focus();return}
-    const {id,...d}=limpa(ed);d.nome=d.nome.trim();d.tipo=d.tipo.trim();d.ing=d.ing.filter(x=>x.id?D.itens[x.id]:x.n||x.v);if(d.kg){if(!N(d.peso)){toast('Coloque o peso do bolo pronto');$('b-peso').focus();return}const vi={};d.opc=(d.opc||[]).filter(o=>(o.n=o.n.trim())&&!vi[o.n]&&(vi[o.n]=1))}b.disabled=true;const ok=await grava('bolos',id||uid(),d);b.disabled=false;if(ok){fecha();toast('Bolo salvo')}},
+    const {id,...d}=limpa(ed);d.nome=d.nome.trim();d.tipo=d.tipo.trim();d.ing=d.ing.filter(x=>x.id?D.itens[x.id]:x.n||x.v);if(d.kg){if(!N(d.peso)){toast('Coloque o peso do bolo pronto');$('b-peso').focus();return}d.pts.forEach((y,i)=>{y.n=(y.n||'').trim()||PARTES.find(z=>z[0]===y.t)[1]+(d.pts.filter(z=>z.t===y.t).length>1?' '+(d.pts.slice(0,i+1).filter(z=>z.t===y.t).length):'')});const vi={};d.opc=(d.opc||[]).filter(o=>(o.n=o.n.trim())&&!vi[o.n]&&(vi[o.n]=1))}b.disabled=true;const ok=await grava('bolos',id||uid(),d);b.disabled=false;if(ok){fecha();toast('Bolo salvo')}},
   async excluir(b){if(await tiraBolo(b.dataset.id))render()},
   async apagar(){if(await tiraBolo(ed.id))fecha()},
   ingfixo(b){const p=b.dataset.p;ed.ing.push({n:'',v:'',...(p?{p}:{})});pintaIng();$('in'+(ed.ing.length-1)).focus()},
@@ -476,7 +497,7 @@ addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
   else if(d.v){vf[d.v]=t.type==='checkbox'?t.checked:t.value;pintaV()}
   else if(d.oop){const l=orc.l[d.oop];l.op={...l.op,[d.n]:t.checked};guardaOrc();pintaTot()}
   else if(d.oq){orc.l[d.oq].q=t.value;guardaOrc();pintaTot()}
-  else if(ed){if(d.k)ed[d.k]=t.value;else if(d.ing){const x=ed.ing[d.ing];if(d.f==='u'&&N(x.q)){const c=conv(D.itens[x.id]?.nome,N(x.q),x.u,t.value);if(c!=null){const z=V(redondo(c,t.value));toast(`${x.q} ${NU[x.u]} = ${z} ${NU[t.value]}`);x.q=z;$('iq'+d.ing).value=z}}x[d.f]=t.value}else if(d.opc)ed.opc[d.opc][d.f]=t.value;
+  else if(ed){if(d.k)ed[d.k]=t.value;else if(d.pn){const y=ed.pts.find(z=>z.k===d.pn);y.n=t.value;$('pn-'+y.k).textContent=nomeP(y);for(const o of document.querySelectorAll('[data-dup] option'))if(o.value===y.k)o.textContent=nomeP(y)}else if(d.ing){const x=ed.ing[d.ing];if(d.f==='u'&&N(x.q)){const c=conv(D.itens[x.id]?.nome,N(x.q),x.u,t.value);if(c!=null){const z=V(redondo(c,t.value));toast(`${x.q} ${NU[x.u]} = ${z} ${NU[t.value]}`);x.q=z;$('iq'+d.ing).value=z}}x[d.f]=t.value}else if(d.opc)ed.opc[d.opc][d.f]=t.value;
     else if(d.uso){if(t.checked)ed.usa[d.uso]='1';else delete ed.usa[d.uso];$('q-'+d.uso).value=t.checked?'1':''}
     else if(d.qtd){if(N(t.value))ed.usa[d.qtd]=t.value;else delete ed.usa[d.qtd];$('u-'+d.qtd).checked=!!N(t.value)}else return;resumo()}
 });
@@ -486,6 +507,9 @@ addEventListener('change',async ev=>{const t=ev.target,d=t.dataset;
   if(t.id==='v-b'){vf={...vf,b:t.value,c:'',p:D.bolos[t.value]?calc(D.bolos[t.value]).preco.toFixed(2).replace('.',','):''};render();return}
   if(t.id==='nu'){const de=t.dataset.de||'un',q=N($('nq').value),c=q&&de!==t.value?conv($('nn').value,q,de,t.value):null;t.dataset.de=t.value;if(c!=null){const z=V(redondo(c,t.value));$('nq').value=z;toast(`${V(q)} ${NU[de]} = ${z} ${NU[t.value]}`)}
     if($('nuu'))$('nuu').innerHTML=optU(UN[t.value][0]==='un'?'un':'g',UN[t.value][0]);return}
+  if(ed&&d.dup){if(t.value)duplicaIng(d.dup,d.i==null?null:+d.i,t.value);return}
+  if(ed&&d.nv){if(!t.value)return;const n=t.value==='+'?'':t.value,y=novaParte(d.nv,n);t.value='';abertas.add(y.k);pintaIng();if(n){$('sp-'+y.k).scrollIntoView({block:'start'});toast(n+(d.nv==='r'?' criado':' criada'))}else vaiPara('nm-'+y.k);return}
+  if(ed&&d.po){const y=ed.pts.find(z=>z.k===d.po);if(t.checked)delete y.off;else y.off=true;resumo();return}
   if(t.id.startsWith('ing-add')&&t.value){const un=D.itens[t.value].un;ed.ing.push({id:t.value,q:'',u:UN[un]?.[0]==='un'?'un':'g',...(d.p?{p:d.p}:{})});pintaIng();$('iq'+(ed.ing.length-1)).focus();return}
   if(t.id==='o-add'&&t.value){const x=!D.bolos[t.value]?.kg&&orc.l.find(x=>x.id===t.value);if(x)x.q=String(N(x.q)+1);else orc.l.push({id:t.value,q:'1'});guardaOrc();render()}
   else if(d.it){const i=D.itens[d.it];if(!i)return;const v=d.f==='valor'||d.f==='qtd'?N(t.value)||'':t.value.trim();if(d.f==='nome'&&!v){t.value=i.nome;return}if(v===i[d.f])return;
