@@ -59,6 +59,7 @@ nav a[aria-current]{background:#f9a826;color:#2e150c}
 .jt{display:flex;justify-content:space-between;align-items:center;gap:8px}.jt h3{font-size:24px}#ori h4{font:700 20px/1.2 "Baloo 2",Nunito,sans-serif;margin:24px 0 8px}#ori ul{padding-left:20px;margin:0 0 16px}#ori li{margin-bottom:8px}#ori summary{font-weight:700;cursor:pointer;padding:12px 0}#ori details .kv b{text-align:right}
 .al{background:var(--pan);border-radius:14px;padding:14px;margin-bottom:12px}.al>b{font-size:18px}.al .m{margin:8px 0 12px}.al .r button{flex:1 1 auto;padding-left:10px;padding-right:10px}
 h1 small{display:block;font:600 16px Nunito,sans-serif;margin-top:6px}h1 .lg{width:auto;max-width:min(300px,80vw);max-height:180px}#marca{overflow-wrap:anywhere;padding:8px 0}
+.dois{grid-template-columns:1fr 1fr}.big small{font:600 16px Nunito,sans-serif}.pt{border-top:2px solid var(--line);padding-top:14px}.pt>.kv{border:0;align-items:baseline}.okg{border-bottom:1px solid var(--line);padding-bottom:8px}.okg .ln{border:0}
 .tres{gap:8px}.tres button{flex:1 1 auto;padding-left:8px;padding-right:8px}
 #perg{border:0;border-radius:18px;padding:24px;width:min(340px,calc(100vw - 32px));background:var(--card,var(--bg));color:var(--ink)}#perg::backdrop{background:rgba(40,15,8,.6)}#perg h3{margin:0 0 8px}#perg p{margin:0 0 20px;overflow-wrap:anywhere}#perg div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .lim{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.lim i{display:block;height:100%;background:#f9a826}
@@ -86,7 +87,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const CATS=[['embalagens','Embalagens'],['etiquetas','Etiquetas'],['ornamentacoes','Ornamentações'],['outros','Outros itens']];
 const INICIAIS={};
 const TT={bolos:'Bolos',vendas:'Vendas',orcamento:'Orçamento',itens:'Itens e valores',ajustes:'Ajustes'};
-let D={itens:{},bolos:{},config:{},vendas:{}}, ed=null, pronto=false, store=null, busca='', undo=null, tmr, novo='';
+let D={itens:{},bolos:{},config:{},vendas:{}}, ed=null, pronto=false, store=null, busca='', undo=null, tmr, novo='', novoP='', div='un';
 const orc0=()=>({cliente:'',l:[],entrega:'',cq:'',cv:''});
 let orc=orc0();try{orc={...orc0(),...JSON.parse(localStorage.getItem('bolos-orc')||'{}')}}catch{}
 const guardaOrc=()=>{try{localStorage.setItem('bolos-orc',JSON.stringify(orc))}catch{}};
@@ -108,7 +109,29 @@ function custoIng(x){
 }
 const lista=o=>Object.entries(o).map(([id,d])=>({id,...d})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
 
+// Bolo por quilo: massa, recheio e cobertura têm receita e rendimento próprios; p em cada ingrediente diz a parte
+const PARTES=[['m','Massa','a massa'],['r','Recheio','o recheio'],['c','Cobertura','a cobertura'],['x','Outra parte','esta parte']];
+const fDesp=()=>1+pct('pDesp')/100,fMo=()=>fDesp()*(1+pct('pMo')/100),fVenda=()=>fDesp()*(1+pct('pMo')/100+pct('pLucro')/100);
+const parteDe=x=>PARTES.some(y=>y[0]===x.p)?x.p:'m';
+function calcKg(b){
+  const p={ing:0},pt={m:0,r:0,c:0,x:0};let sem=0,emb=0;for(const [c] of CATS)p[c]=0;
+  for(const x of b.ing||[]){const c=custoIng(x),k=parteDe(x);if(c==null)sem++;else pt[k]+=c/(N(b.pr?.[k])||1)}
+  for(const [id,q] of Object.entries(b.usa||{})){const i=D.itens[id];if(!i||!N(q)||i.cat==='ing'||p[i.cat]==null)continue;if(!N(i.valor))sem++;emb+=N(i.valor)*N(q)}
+  const peso=N(b.peso),bolo=pt.m+pt.r+pt.c+pt.x;for(const k in pt)pt[k]=peso?pt[k]/peso:0;p.ing=peso?bolo/peso:0;
+  const desp=p.ing*(fDesp()-1),mo=fMo()*p.ing-p.ing-desp,preco=arred(p.ing*fVenda());
+  const opc=(b.opc||[]).filter(o=>o.n&&N(o.v)).map(o=>({n:o.n,por:o.por,custo:N(o.v)*fMo(),preco:arred(N(o.v)*fVenda(),true)}));
+  return{kg:true,p,pt,peso,bolo,emb,opc,itens:0,rende:1,receita:bolo,mo,desp,preco,lucro:preco-p.ing-mo-desp,sem};
+}
+function arred(v,simples){let x=Math.round(v*100)/100;const st=simples?0:N(cfg().arred);return st&&x?Math.ceil(Math.round(x/st*1e4)/1e4)*st:x}
+// Uma linha do orçamento: total, custo e texto
+function linhaOrc(x){
+  const b=D.bolos[x.id],q=N(x.q);if(!b||!q)return null;const c=calc(b);let t=c.preco*q,k=(c.preco-c.lucro)*q,n=b.nome;
+  if(b.kg){t+=c.emb;k+=c.emb;const os=c.opc.filter(o=>x.op?.[o.n]);for(const o of os){const m=o.por==='kg'?q:1;t+=o.preco*m;k+=o.custo*m}if(os.length)n+=" + "+os.map(o=>o.n).join(", ")}
+  return{n,q,t:Math.round(t*100)/100,k,kg:!!b.kg,id:x.id};
+}
+const qx=(q,kg)=>kg?V(q)+' kg de ':V(q)+'x ';
 function calc(b){
+  if(b.kg)return calcKg(b);
   const p={ing:0};let sem=0;for(const [c] of CATS)p[c]=0;
   for(const x of b.ing||[]){const c=custoIng(x);if(c==null)sem++;else p.ing+=c}
   for(const [id,q] of Object.entries(b.usa||{})){const i=D.itens[id];if(!i||!N(q)||p[i.cat]==null||i.cat==='ing')continue;if(!N(i.valor))sem++;p[i.cat]+=N(i.valor)*N(q)}
@@ -118,32 +141,45 @@ function calc(b){
   if(st&&preco)preco=Math.ceil(Math.round(preco/st*1e4)/1e4)*st;
   return{p,itens,rende,receita,mo,desp,preco,lucro:preco-p.ing-itens-mo-desp,sem};
 }
-const linhas=c=>[['Ingredientes',c.p.ing],[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro],['Embalagem e itens',c.itens]].map(l=>`<div class="kv"><span>${l[0]}</span><b>${R(l[1])}</b></div>`).join('');
+const linhas=c=>(c.kg?[...PARTES.filter(y=>y[0]!=='x'||c.pt.x).map(y=>[y[1],c.pt[y[0]]]),[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro]]:[['Ingredientes',c.p.ing],[`Outras despesas (${V(pct('pDesp'))}%)`,c.desp],[`Mão de obra (${V(pct('pMo'))}%)`,c.mo],[`Lucro (${V(pct('pLucro'))}%)`,c.lucro],['Embalagem e itens',c.itens]]).map(l=>`<div class="kv"><span>${l[0]}</span><b>${R(l[1])}</b></div>`).join('');
 const avisos=c=>c.sem?`<p class="w">${c.sem==1?'1 item está sem preço ou quantidade':c.sem+' itens estão sem preço ou quantidade'}</p>`:'';
 
 /* Telas */
 function vBolos(){
-  const todos=lista(D.bolos);
-  if(!todos.length)return pronto?`${cfg().empNome||cfg().empLogo?'':'<section class="card" style="margin-bottom:20px"><h3>Comece pela sua empresa</h3><p>Coloque o nome, o telefone e a logo.</p><a class="btn" href="#ajustes">Colocar dados da empresa</a></section>'}<section class="card"><h3>Cadastre o primeiro bolo</h3><p>Informe quanto pagou no pacote de cada ingrediente e quanto usou no bolo. O app calcula as despesas, a mão de obra, o lucro e o preço.</p><div class="row r"><button data-a="novo">Cadastrar bolo</button><a class="btn sec" href="#itens">Ver itens e valores</a></div></section>`:'';
-  return `${chama()}<input id="busca" type="search" aria-label="Buscar bolo ou tipo" placeholder="Buscar bolo ou tipo" value="${e(busca)}" style="margin-bottom:20px"><div id="lb">${vLista()}</div>`;
+  const kg=div==='kg',todos=lista(D.bolos).filter(b=>!!b.kg===kg);
+  const seg=`<div class="seg dois">${[['un','Caseirinhos'],['kg','Por quilo']].map(([k,t])=>`<button data-a="divide" data-k="${k}" aria-pressed="${div===k}">${t}</button>`).join('')}</div>`;
+  if(pronto&&!todos.length&&kg)return seg+`<section class="card"><h3>Cadastre o primeiro bolo por quilo</h3><p>Coloque separadamente o que vai na massa, no recheio e na cobertura, e quanto o bolo pesa pronto. O app calcula o preço do quilo. Você também pode criar opcionais, como morango ou topo de bolo.</p><div class="row r"><button data-a="novo">Cadastrar bolo por quilo</button></div></section>`;
+  if(!todos.length)return seg+(!pronto?'':`${cfg().empNome||cfg().empLogo?'':'<section class="card" style="margin-bottom:20px"><h3>Comece pela sua empresa</h3><p>Coloque o nome, o telefone e a logo.</p><a class="btn" href="#ajustes">Colocar dados da empresa</a></section>'}<section class="card"><h3>Cadastre o primeiro bolo</h3><p>Informe quanto pagou no pacote de cada ingrediente e quanto usou no bolo. O app calcula as despesas, a mão de obra, o lucro e o preço.</p><div class="row r"><button data-a="novo">Cadastrar bolo</button><a class="btn sec" href="#itens">Ver itens e valores</a></div></section>`);
+  return `${chama()}${seg}<input id="busca" type="search" aria-label="Buscar bolo ou tipo" placeholder="Buscar bolo ou tipo" value="${e(busca)}" style="margin-bottom:20px"><div id="lb">${vLista()}</div>`;
 }
 function vLista(){
   const q=busca.trim().toLowerCase(),g={};
-  for(const b of lista(D.bolos))if(!q||(b.nome+' '+b.tipo).toLowerCase().includes(q))(g[b.tipo||'Sem tipo']??=[]).push(b);
+  for(const b of lista(D.bolos))if(!!b.kg===(div==='kg')&&(!q||(b.nome+' '+b.tipo).toLowerCase().includes(q)))(g[b.tipo||'Sem tipo']??=[]).push(b);
   return Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>`<section><h3>${e(t)}</h3><div class="grid">${g[t].map(b=>{const c=calc(b),em=Object.keys(b.usa||{}).filter(i=>N(b.usa[i])&&D.itens[i]?.cat==='embalagens').map(i=>D.itens[i].nome);
-    return `<article class="card"><h3>${e(b.nome)}</h3><div class="big">${R(c.preco)}</div><div>${linhas(c)}</div><p class="m">Embalagem: ${e(em.join(', ')||'nenhuma')}</p>${avisos(c)}<div class="row r tres" style="margin-top:auto"><button data-a="editar" data-id="${e(b.id)}">Editar</button><button class="sec" data-a="duplicar" data-id="${e(b.id)}">Duplicar</button><button class="sec" data-a="excluir" data-id="${e(b.id)}" style="color:var(--red)">Excluir</button></div></article>`}).join('')}</div></section>`).join('')||'<p>Nenhum bolo com esse nome.</p>';
+    return `<article class="card"><h3>${e(b.nome)}</h3><div class="big">${R(c.preco)}${b.kg?'<small> por kg</small>':''}</div>${b.kg&&!c.peso?'<p class="w">Falta o peso do bolo pronto</p>':''}<div>${linhas(c)}</div><p class="m">Embalagem: ${e(em.join(', ')||'nenhuma')}${c.emb?`. Mais ${R(c.emb)} por bolo`:''}</p>${c.opc?.length?`<p class="m">Opcionais: ${c.opc.map(o=>`${e(o.n)} (${R(o.preco)} por ${o.por==='kg'?'kg':'bolo'})`).join(', ')}</p>`:''}${avisos(c)}<div class="row r tres" style="margin-top:auto"><button data-a="editar" data-id="${e(b.id)}">Editar</button><button class="sec" data-a="duplicar" data-id="${e(b.id)}">Duplicar</button><button class="sec" data-a="excluir" data-id="${e(b.id)}" style="color:var(--red)">Excluir</button></div></article>`}).join('')}</div></section>`).join('')||'<p>Nenhum bolo com esse nome.</p>';
 }
-const vIng=()=>ed.ing.map((x,i)=>{
+const vIng=(p='')=>ed.ing.map((x,i)=>{
+    if(p&&parteDe(x)!==p)return '';
     const it=D.itens[x.id],tira=`<button class="x" data-a="ingx" data-i="${i}" aria-label="Remover ingrediente">×</button>`;
     if(!x.id)return `<div class="ln"><input id="in${i}" data-ing="${i}" data-f="n" aria-label="Descrição" placeholder="Ex.: Cobertura" value="${e(x.n)}"><input class="v" id="iv${i}" data-ing="${i}" data-f="v" inputmode="decimal" aria-label="Valor em reais" placeholder="R$" value="${e(x.v)}">${tira}</div>`;
     if(!it)return `<div class="ig"><div class="row"><span>Ingrediente apagado em Itens</span>${tira}</div></div>`;
     return `<div class="ig"><div class="row"><span><b>${e(it.nome)}</b><br><span class="m">${e(pacote(it))}</span></span>${tira}</div><div class="row"><span>Usei</span><input class="qt" id="iq${i}" data-ing="${i}" data-f="q" inputmode="decimal" aria-label="Quanto usou de ${e(it.nome)}" placeholder="Qtd" value="${e(x.q)}"><select class="u" id="iu${i}" data-ing="${i}" data-f="u" aria-label="Unidade">${optU(x.u,UN[it.un]?.[0])}</select><b class="g" style="text-align:right" id="ic${i}"></b></div></div>`}).join('')
-  +(()=>{const l=lista(D.itens).filter(i=>i.cat==='ing'&&!ed.ing.some(x=>x.id===i.id));return l.length?`<select id="ing-add" aria-label="Escolher ingrediente já cadastrado" style="margin-top:12px"><option value="">Escolher ingrediente já cadastrado…</option>${l.map(i=>`<option value="${e(i.id)}">${e(i.nome)}</option>`).join('')}</select>`:''})()
-  +vNovoIng(true)+(novo==='ing'?'':' <button class="sec" data-a="ingfixo" style="margin-top:12px">Colocar um valor pronto</button>');
-const vNovoIng=usei=>novo==='ing'?`<form class="cx" data-novo="ing"><div class="two"><label>Ingrediente<input id="nn" required placeholder="Ex.: Ovos"></label><label>Preço total que pagou, em R$<input id="nv" inputmode="decimal" required placeholder="Ex.: 15,00"></label><label>Quanto vem no pacote<input id="nq" inputmode="decimal" required placeholder="Ex.: 12"></label><label>Unidade do pacote<select id="nu">${optU('un')}</select></label>${usei?`<label>Quanto usou na receita<input id="nuq" inputmode="decimal" placeholder="Ex.: 3"></label><label>Unidade do que usou<select id="nuu">${optU('un','un')}</select></label>`:''}</div><div class="row r"><button>Incluir ingrediente</button><button type="button" class="sec" data-a="fechanovo">Cancelar</button></div></form>`:`<button class="sec" data-a="abrenovo" data-c="ing" style="margin-top:12px">Cadastrar novo ingrediente</button>`;
+  +(()=>{const l=lista(D.itens).filter(i=>i.cat==='ing'&&!ed.ing.some(x=>x.id===i.id&&(!p||parteDe(x)===p)));return l.length?`<select id="ing-add${p}" data-p="${p}" aria-label="Escolher ingrediente já cadastrado" style="margin-top:12px"><option value="">Escolher ingrediente já cadastrado…</option>${l.map(i=>`<option value="${e(i.id)}">${e(i.nome)}</option>`).join('')}</select>`:''})()
+  +vNovoIng(true,p)+(novo==='ing'&&novoP===p?'':` <button class="sec" data-a="ingfixo" data-p="${p}" style="margin-top:12px">Colocar um valor pronto</button>`);
+const vNovoIng=(usei,p='')=>novo==='ing'&&novoP===p?`<form class="cx" data-novo="ing"><div class="two"><label>Ingrediente<input id="nn" required placeholder="Ex.: Ovos"></label><label>Preço total que pagou, em R$<input id="nv" inputmode="decimal" required placeholder="Ex.: 15,00"></label><label>Quanto vem no pacote<input id="nq" inputmode="decimal" required placeholder="Ex.: 12"></label><label>Unidade do pacote<select id="nu">${optU('un')}</select></label>${usei?`<label>Quanto usou na receita<input id="nuq" inputmode="decimal" placeholder="Ex.: 3"></label><label>Unidade do que usou<select id="nuu">${optU('un','un')}</select></label>`:''}</div><div class="row r"><button>Incluir ingrediente</button><button type="button" class="sec" data-a="fechanovo">Cancelar</button></div></form>`:`<button class="sec" data-a="abrenovo" data-c="ing" data-p="${p}" style="margin-top:12px">Cadastrar novo ingrediente</button>`;
 const vUsos=()=>CATS.map(([c,t])=>{const l=lista(D.itens).filter(i=>i.cat===c);return `<section><h3>${t}</h3>${l.map(i=>{const q=ed.usa[i.id];return `<div class="pick"><label><input type="checkbox" id="u-${e(i.id)}" data-uso="${e(i.id)}" ${N(q)?'checked':''}><span>${e(i.nome)} <span class="m">${N(i.valor)?R(N(i.valor)):'sem valor'}</span></span></label><input class="q" id="q-${e(i.id)}" data-qtd="${e(i.id)}" inputmode="decimal" aria-label="Quantidade de ${e(i.nome)}" value="${e(N(q)?q:'')}" placeholder="Qtd"></div>`}).join('')}${vNovo(c)}</section>`}).join('');
 const vNovo=c=>novo===c?`<form class="ln" data-novo="${c}" style="margin-top:10px"><input id="nn" aria-label="Nome do item" placeholder="Nome do item" required><input class="v" id="nv" inputmode="decimal" aria-label="Valor em reais" placeholder="R$"><button>Incluir</button></form>`:`<button class="sec" data-a="abrenovo" data-c="${c}" style="margin-top:10px">Acrescentar item</button>`;
+const vOpc=()=>(ed.opc||[]).map((o,i)=>`<div class="ig"><div class="ln"><input id="on${i}" data-opc="${i}" data-f="n" aria-label="Nome do opcional" placeholder="Ex.: Morango" value="${e(o.n)}"><button class="x" data-a="opcx" data-i="${i}" aria-label="Remover opcional">×</button></div><div class="row"><input id="ov${i}" data-opc="${i}" data-f="v" inputmode="decimal" aria-label="Quanto custa para você, em reais" placeholder="Custo R$" value="${e(o.v)}"><select class="u" id="op${i}" data-opc="${i}" data-f="por" aria-label="Cobrado por" style="flex:0 0 130px;width:130px">${op([['kg','por kg'],['bolo','por bolo']],o.por)}</select></div><b id="oc${i}" style="display:block;margin-top:4px"></b></div>`).join('')+'<button class="sec" data-a="opcnovo" style="margin-top:12px">Acrescentar opcional</button>';
+function vEdKg(){
+  const tipos=[...new Set(lista(D.bolos).filter(b=>b.kg).map(b=>b.tipo).filter(Boolean))];
+  return `<div class="ed"><section class="two"><label>Nome do bolo<input id="b-nome" data-k="nome" value="${e(ed.nome)}" placeholder="Ex.: Chocolate com ninho"></label><label>Tipo<input id="b-tipo" data-k="tipo" list="tipos" value="${e(ed.tipo)}" placeholder="Ex.: Aniversário"></label><datalist id="tipos">${tipos.map(t=>`<option value="${e(t)}">`).join('')}</datalist><label>Peso do bolo pronto, em kg<input id="b-peso" data-k="peso" inputmode="decimal" value="${e(ed.peso)}" placeholder="Ex.: 2,5"></label></section><p class="m" style="margin-bottom:20px">Pese o bolo montado, já com recheio e cobertura. O app divide o custo por esse peso.</p>
+  ${PARTES.map(([k,t,a])=>`<section class="pt"><div class="kv"><h3>${t}</h3><b id="pt-${k}"></b></div><div id="ings-${k}">${vIng(k)}</div><label style="max-width:340px;margin-top:14px">A receita acima dá para quantos bolos<input id="pr-${k}" data-pr="${k}" inputmode="decimal" value="${e(ed.pr?.[k])}" placeholder="1"></label></section>`).join('')}
+  <section><h3>Opcionais</h3><p class="m">O que o cliente pode escolher a mais. Coloque quanto custa para você. O app soma despesas, mão de obra e lucro.</p><div id="opcs">${vOpc()}</div></section><p>Nos itens abaixo, marque o que vai em <b>cada bolo</b>. Eles são cobrados uma vez por bolo, fora do preço do quilo.</p>
+  <div id="usos">${vUsos()}</div><section><h3>Resumo por quilo</h3><div id="res"></div></section>
+  <div class="row r"><button class="sec" data-a="voltar">Voltar sem salvar</button>${ed.id?`<button class="sec" data-a="apagar" style="color:var(--red)">Excluir bolo</button>`:''}</div></div>`;
+}
 function vEd(){
+  if(ed.kg)return vEdKg();
   const tipos=[...new Set(lista(D.bolos).map(b=>b.tipo).filter(Boolean))];
   return `<div class="ed"><section class="two"><label>Nome do bolo<input id="b-nome" data-k="nome" value="${e(ed.nome)}" placeholder="Ex.: Cenoura com chocolate"></label><label>Tipo<input id="b-tipo" data-k="tipo" list="tipos" value="${e(ed.tipo)}" placeholder="Ex.: Caseirinho, Vulcão"></label><datalist id="tipos">${tipos.map(t=>`<option value="${e(t)}">`).join('')}</datalist></section>
   <section><h3>Ingredientes</h3><p class="m">Informe o preço do pacote e quanto usou na receita inteira. O app calcula o custo.</p><div id="ings">${vIng()}</div></section><section><h3>Rendimento</h3><label style="max-width:340px">Quantos bolos a receita rende<input id="b-rende" data-k="rende" inputmode="decimal" value="${e(ed.rende)}" placeholder="1"></label></section><p>Nos itens abaixo, marque o que vai em <b>cada bolo</b>.</p>
@@ -154,6 +190,12 @@ function vEd(){
 function resumo(){
   const c=calc(ed);
   ed.ing.forEach((x,i)=>{const o=$('ic'+i);if(o){const v=custoIng(x);o.textContent=v==null?'R$ –':R(v)}});
+  if(ed.kg){
+    const f=fVenda();for(const [k] of PARTES){const q=c.pt[k];$('pt-'+k).textContent=q?R(q*f)+' por kg':''}
+    (ed.opc||[]).forEach((o,i)=>{const x=$('oc'+i);if(x)x.textContent=N(o.v)?'Cobrar '+R(arred(N(o.v)*f,true)):''});
+    $('res').innerHTML=(c.peso?`<div class="kv"><span class="m">Ingredientes do bolo de ${V(c.peso)} kg</span><span>${R(c.bolo)}</span></div><p class="m" style="padding:5px 0">Valores de cada quilo:</p>`:'<p class="w">Coloque o peso do bolo pronto para calcular o preço do quilo.</p>')+linhas(c)+`<div class="kv"><b>Preço do quilo</b><b>${R(c.preco)}</b></div>${c.emb?`<div class="kv"><span>Embalagem e itens, por bolo</span><b>${R(c.emb)}</b></div>`:''}${c.peso?`<div class="kv"><b>Este bolo de ${V(c.peso)} kg</b><b>${R(c.preco*c.peso+c.emb)}</b></div>`:''}`+avisos(c)+'<p class="m" style="margin-top:8px">No alto de cada parte aparece quanto ela pesa no preço do quilo. As porcentagens ficam em Ajustes.</p>';
+    $('pc').textContent='Preço do quilo, lucro '+R(c.lucro);$('pp').textContent=R(c.preco);return;
+  }
   $('res').innerHTML=(c.rende>1?`<div class="kv"><span class="m">Ingredientes da receita inteira</span><span>${R(c.receita)}</span></div><p class="m" style="padding:5px 0">Dividido por ${V(c.rende)} bolos. Valores de cada bolo:</p>`:'')+linhas(c)+`<div class="kv"><b>Preço de cada bolo</b><b>${R(c.preco)}</b></div>`+avisos(c)+'<p class="m" style="margin-top:8px">As porcentagens ficam em Ajustes. Entrega e caixa de transporte ficam à parte, no Orçamento.</p>';
   $('pc').textContent='Preço de cada bolo, lucro '+R(c.lucro);$('pp').textContent=R(c.preco);
 }
@@ -161,15 +203,15 @@ function vItens(){return chama()+'<p>Quando um valor muda aqui, o preço de todo
 function vOrc(){
   const bs=lista(D.bolos);
   return `<div class="ed"><section><label>Cliente<input id="o-cli" data-o="cliente" value="${e(orc.cliente)}" placeholder="Nome (opcional)"></label></section>
-  <section><h3>Bolos do pedido</h3>${orc.l.map((x,i)=>{const b=D.bolos[x.id];return b?`<div class="ln"><span class="g" style="flex:1">${e(b.nome)}<br><span class="m">${R(calc(b).preco)} cada</span></span><input class="q" id="oq${i}" data-oq="${i}" inputmode="numeric" aria-label="Quantidade de ${e(b.nome)}" value="${e(x.q)}"><button class="x" data-a="orx" data-i="${i}" aria-label="Tirar do pedido">×</button></div>`:''}).join('')}
-  ${bs.length?`<select id="o-add" aria-label="Acrescentar bolo"><option value="">Acrescentar bolo…</option>${bs.map(b=>`<option value="${e(b.id)}">${e(b.nome)}${b.tipo?' ('+e(b.tipo)+')':''}</option>`).join('')}</select>`:'<p>Cadastre um bolo primeiro. <a href="#bolos" style="color:inherit">Ir para Bolos</a></p>'}</section>
+  <section><h3>Bolos do pedido</h3>${orc.l.map((x,i)=>{const b=D.bolos[x.id];const c=b&&calc(b);return b?`<div class="${b.kg?'okg':''}"><div class="ln"><span class="g" style="flex:1">${e(b.nome)}<br><span class="m">${R(c.preco)} ${b.kg?'por kg'+(c.emb?`, mais ${R(c.emb)} de embalagem`:''):'cada'}</span></span><input class="q" id="oq${i}" data-oq="${i}" inputmode="${b.kg?'decimal':'numeric'}" aria-label="${b.kg?'Quilos':'Quantidade'} de ${e(b.nome)}" value="${e(x.q)}">${b.kg?'<span>kg</span>':''}<button class="x" data-a="orx" data-i="${i}" aria-label="Tirar do pedido">×</button></div>${b.kg?c.opc.map(o=>`<label class="ck"><input type="checkbox" data-oop="${i}" data-n="${e(o.n)}" ${x.op?.[o.n]?'checked':''}><span>${e(o.n)} <span class="m">${R(o.preco)} por ${o.por==='kg'?'kg':'bolo'}</span></span></label>`).join(''):''}</div>`:''}).join('')}
+  ${bs.length?`<select id="o-add" aria-label="Acrescentar bolo"><option value="">Acrescentar bolo…</option>${bs.map(b=>`<option value="${e(b.id)}">${e(b.nome)}${b.kg?' (por quilo)':b.tipo?' ('+e(b.tipo)+')':''}</option>`).join('')}</select>`:'<p>Cadastre um bolo primeiro. <a href="#bolos" style="color:inherit">Ir para Bolos</a></p>'}</section>
   <section><h3>À parte</h3><div class="two"><label>Entrega em R$<input id="o-ent" data-o="entrega" inputmode="decimal" value="${e(orc.entrega)}"></label><label>Quantas caixas<input id="o-cq" data-o="cq" inputmode="numeric" value="${e(orc.cq)}"></label><label>Valor de cada caixa em R$<input id="o-cv" data-o="cv" inputmode="decimal" value="${e(orc.cv)}"></label></div><p class="m" style="margin-top:8px">Caixa para colocar o bolo já embalado. Deixe em branco se não usar.</p></section>
   <section class="card" id="otot"></section><button class="sec" data-a="orlimpa">Limpar orçamento</button></div>`;
 }
 function totOrc(){
-  const L=orc.l.filter(x=>D.bolos[x.id]&&N(x.q)).map(x=>({n:D.bolos[x.id].nome,q:N(x.q),t:calc(D.bolos[x.id]).preco*N(x.q)}));
+  const L=orc.l.map(linhaOrc).filter(Boolean);
   const ex=[];if(N(orc.cq)&&N(orc.cv))ex.push([`Caixas (${V(N(orc.cq))})`,N(orc.cq)*N(orc.cv)]);if(N(orc.entrega))ex.push(['Entrega',N(orc.entrega)]);
-  const rows=[...L.map(x=>[`${V(x.q)}x ${x.n}`,x.t]),...ex],tot=rows.reduce((s,r)=>s+r[1],0);
+  const rows=[...L.map(x=>[qx(x.q,x.kg)+x.n,x.t]),...ex],tot=rows.reduce((s,r)=>s+r[1],0);
   const txt=['*'+(cfg().empNome||'Orçamento')+'*',orc.cliente?'Orçamento para '+orc.cliente:'Orçamento','',...rows.map(r=>r[0]+': '+R(r[1])),'','*Total: '+R(tot)+'*',...(cfg().empTel?['','Contato: '+cfg().empTel]:[])].join('\n');
   return{rows,tot,txt};
 }
@@ -191,10 +233,10 @@ const tV=v=>Math.round(v.q*v.p*100)/100,soma=l=>l.reduce((s,v)=>s+tV(v),0);
 const vendas=pre=>Object.keys(D.vendas).filter(d=>d.startsWith(pre)).sort().flatMap(d=>Object.entries(D.vendas[d].l||{}).filter(x=>x[1]).map(([id,v])=>({...v,d,id})).sort((a,b)=>(a.h||0)-(b.h||0)));
 function juntaV(dia,x){return fila=fila.then(async()=>{try{await store.junta('vendas',dia,x);D.vendas={...D.vendas,[dia]:{l:{...D.vendas[dia]?.l,...x}}};agenda();return true}catch(z){toast(z?.code==='quota_exceeded'?'Espaço cheio: não foi salvo.':'Não foi salvo. Confira a internet e tente de novo.');return false}})}
 async function lancaVenda(){
-  const bo=D.bolos[vf.b],q=N(vf.q),p=N(vf.p),n=bo?bo.nome:vf.n.trim();
+  const bo=D.bolos[vf.b],q=N(vf.q),p=N(vf.p),n=bo?(vf.id&&vf.n.startsWith(bo.nome)?vf.n:bo.nome):vf.n.trim();
   if(!vf.b){toast('Escolha o que foi vendido');return}if(!n||!q||!p){toast('Preencha o produto, a quantidade e o preço');return}
   const dia=diaV(),id=vf.id||uid(),ant=vf.id?D.vendas[dia]?.l?.[id]:null,k=bo&&calc(bo);
-  const v={b:vf.b,n,q,p,c:ant&&ant.b===vf.b&&ant.c!==''?ant.c:bo?k.preco-k.lucro:vf.c===''?'':N(vf.c),k:bo?'ind':vf.k,pg:vf.pg,nf:!!vf.nf,h:ant?.h||Date.now()};
+  const v={...((bo?bo.kg:ant?.u)?{u:'kg'}:{}),b:vf.b,n,q,p,c:ant&&ant.b===vf.b&&ant.c!==''?ant.c:bo?k.preco-k.lucro:vf.c===''?'':N(vf.c),k:bo?'ind':vf.k,pg:vf.pg,nf:!!vf.nf,h:ant?.h||Date.now()};
   if(await juntaV(dia,{[id]:v})){const pg=vf.pg;vf={...vf0(),pg};document.activeElement?.blur();render();toast('Venda registrada em '+brD(dia))}
 }
 const pintaV=()=>{const o=$('v-tot');if(o)o.textContent=R(Math.round(N(vf.q)*N(vf.p)*100)/100)};
@@ -205,8 +247,8 @@ function vVendas(){
 }
 function vDia(){
   const d=diaV(),l=vendas(d),o=vf.b==='_';
-  return anda(`<input type="date" id="v-dia" aria-label="Dia da venda" value="${d}">`)+`<form class="cx" id="fv" style="margin:0 0 24px"><h3>${vf.id?'Editar venda':'Registrar venda'}</h3><div class="two" style="margin-top:10px"><label>O que vendeu<select id="v-b"><option value="">Escolher…</option>${op([...lista(D.bolos).map(b=>[b.id,b.nome]),['_','Outra venda ou total do dia']],vf.b)}</select></label>${o?`<label>Descrição<input id="v-n" data-v="n" value="${e(vf.n)}" placeholder="Ex.: Vendas de março"></label><label>Tipo<select id="v-k" data-v="k">${op(Object.entries(TIPOS),vf.k)}</select></label>`:''}<label>Quantidade<input id="v-q" data-v="q" inputmode="decimal" value="${e(vf.q)}"></label><label>Preço de cada, em R$<input id="v-p" data-v="p" inputmode="decimal" value="${e(vf.p)}"></label><label>Pagamento<select id="v-pg" data-v="pg">${op([...PAG.map(x=>[x,x]),['','Não informado']],vf.pg)}</select></label></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="v-nf" data-v="nf" ${vf.nf?'checked':''}>Emiti nota fiscal</label><div class="row r"><button>${vf.id?'Salvar':'Registrar'} <span id="v-tot" style="margin-left:8px">${R(N(vf.q)*N(vf.p))}</span></button>${vf.id?'<button type="button" class="sec" data-a="vcancela">Cancelar</button>':''}</div></form>
-  <section><h3>Vendas do dia</h3>${l.map(v=>`<div class="vd"><span>${e(V(v.q))}x ${e(v.n)}<br><span class="m">${e(v.pg||'Pagamento não informado')}${v.nf?', com nota':''}</span></span><b>${R(tV(v))}</b><button class="e" data-a="vedita" data-id="${e(v.id)}" aria-label="Editar ${e(v.n)}">Editar</button><button class="x" data-a="vapaga" data-id="${e(v.id)}" aria-label="Apagar ${e(v.n)}">×</button></div>`).join('')||'<p>Nenhuma venda neste dia.</p>'}<div class="kv" style="border:0;font-size:20px;padding-top:12px"><b>Total do dia</b><b>${R(soma(l))}</b></div></section>`;
+  return anda(`<input type="date" id="v-dia" aria-label="Dia da venda" value="${d}">`)+`<form class="cx" id="fv" style="margin:0 0 24px"><h3>${vf.id?'Editar venda':'Registrar venda'}</h3><div class="two" style="margin-top:10px"><label>O que vendeu<select id="v-b"><option value="">Escolher…</option>${op([...lista(D.bolos).map(b=>[b.id,b.nome+(b.kg?' (por quilo)':'')]),['_','Outra venda ou total do dia']],vf.b)}</select></label>${o?`<label>Descrição<input id="v-n" data-v="n" value="${e(vf.n)}" placeholder="Ex.: Vendas de março"></label><label>Tipo<select id="v-k" data-v="k">${op(Object.entries(TIPOS),vf.k)}</select></label>`:''}<label>${D.bolos[vf.b]?.kg?'Quantos quilos':'Quantidade'}<input id="v-q" data-v="q" inputmode="decimal" value="${e(vf.q)}"></label><label>${D.bolos[vf.b]?.kg?'Preço do quilo':'Preço de cada'}, em R$<input id="v-p" data-v="p" inputmode="decimal" value="${e(vf.p)}"></label><label>Pagamento<select id="v-pg" data-v="pg">${op([...PAG.map(x=>[x,x]),['','Não informado']],vf.pg)}</select></label></div><label class="ck" style="margin-top:8px"><input type="checkbox" id="v-nf" data-v="nf" ${vf.nf?'checked':''}>Emiti nota fiscal</label>${D.bolos[vf.b]?.kg&&!vf.id?'<p class="m" style="margin:0 0 10px">Se teve opcionais ou embalagem, monte em Orçamento e toque em Registrar como venda. Assim eles entram no total.</p>':''}<div class="row r"><button>${vf.id?'Salvar':'Registrar'} <span id="v-tot" style="margin-left:8px">${R(N(vf.q)*N(vf.p))}</span></button>${vf.id?'<button type="button" class="sec" data-a="vcancela">Cancelar</button>':''}</div></form>
+  <section><h3>Vendas do dia</h3>${l.map(v=>`<div class="vd"><span>${e(qx(v.q,v.u)+v.n)}<br><span class="m">${e(v.pg||'Pagamento não informado')}${v.nf?', com nota':''}</span></span><b>${R(tV(v))}</b><button class="e" data-a="vedita" data-id="${e(v.id)}" aria-label="Editar ${e(v.n)}">Editar</button><button class="x" data-a="vapaga" data-id="${e(v.id)}" aria-label="Apagar ${e(v.n)}">×</button></div>`).join('')||'<p>Nenhuma venda neste dia.</p>'}<div class="kv" style="border:0;font-size:20px;padding-top:12px"><b>Total do dia</b><b>${R(soma(l))}</b></div></section>`;
 }
 const grupo=(l,f)=>Object.entries(l.reduce((o,v)=>{const k=f(v);(o[k]??=[0,0]);o[k][0]+=tV(v);o[k][1]+=v.q;return o},{})).sort((a,b)=>b[1][0]-a[1][0]);
 const barra=(l,max,t,a,d)=>`<button class="bk" data-a="${a}" data-d="${d}"><span>${t}</span><span><i style="width:${max?l/max*100:0}%"></i></span><b>${R(l)}</b></button>`;
@@ -214,7 +256,7 @@ function lucroV(l){const c=l.filter(v=>v.c!==''&&v.c!=null);return c.length?`<di
 function vMes(){
   const m=mesV(),l=vendas(m),dias=grupo(l,v=>v.d).sort((a,b)=>a[0]<b[0]?-1:1),max=Math.max(0,...dias.map(x=>x[1][0]));
   return anda(`<b>${nomeMes(m)}</b>`)+`<section class="card"><span>Vendido no mês</span><div class="big">${R(soma(l))}</div>${l.length?`<div>${lucroV(l)}${grupo(l,v=>v.pg||'Pagamento não informado').map(([k,x])=>`<div class="kv"><span>${e(k)}</span><b>${R(x[0])}</b></div>`).join('')}</div>`:'<p>Nenhuma venda neste mês.</p>'}</section>
-  ${l.length?`<section><h3>Por dia</h3>${dias.map(([d,x])=>barra(x[0],max,'Dia '+(+d.slice(8)),'vdia',d)).join('')}</section><section><h3>Mais vendidos</h3>${grupo(l,v=>D.bolos[v.b]?.nome||v.n).map(([k,x])=>`<div class="kv"><span>${e(k)} <span class="m">(${V(Math.round(x[1]*100)/100)})</span></span><b>${R(x[0])}</b></div>`).join('')}</section>`:''}
+  ${l.length?`<section><h3>Por dia</h3>${dias.map(([d,x])=>barra(x[0],max,'Dia '+(+d.slice(8)),'vdia',d)).join('')}</section><section><h3>Mais vendidos</h3>${grupo(l,v=>D.bolos[v.b]?.nome||v.n).map(([k,x])=>`<div class="kv"><span>${e(k)} <span class="m">(${V(Math.round(x[1]*100)/100)}${l.some(v=>v.u&&(D.bolos[v.b]?.nome||v.n)===k)?' kg':''})</span></span><b>${R(x[0])}</b></div>`).join('')}</section>`:''}
   <section class="np"><h3>Relatório mensal do MEI</h3><p>Texto com os campos do modelo oficial de receitas brutas deste mês.</p><button class="sec" data-a="copiames">Copiar relatório do mês</button></section>`;
 }
 const porMes=a=>MES.map((n,i)=>{const m=a+'-'+String(i+1).padStart(2,'0');return{m,n,l:vendas(m)}});
@@ -354,21 +396,24 @@ function confirma(t,p){return new Promise(ok=>{document.getElementById('perg')?.
   d.onclick=x=>{const r=x.target.closest('[data-r]');if(r)d.close(r.dataset.r);else if(x.target===d&&(x.offsetY<0||x.offsetX<0||x.offsetY>d.offsetHeight||x.offsetX>d.offsetWidth))d.close('n')};
   d.onclose=()=>{d.remove();ok(d.returnValue==='s')};document.body.append(d);d.showModal()})}
 async function tiraBolo(id){const v=D.bolos[id];if(!v||!await confirma('Excluir este bolo?',`Deseja mesmo excluir "${v.nome}"?`))return false;if(!await grava('bolos',id))return false;toast('Bolo excluído',()=>grava('bolos',id,v));return true}
-const novoBolo=()=>({nome:'',tipo:'',rende:'',ing:[],usa:{}});
-function pintaIng(){$('ings').innerHTML=vIng();resumo()}
+const novoBolo=()=>div==='kg'?{kg:true,nome:'',tipo:'',peso:'',pr:{},ing:[],opc:[],usa:{}}:{nome:'',tipo:'',rende:'',ing:[],usa:{}};
+function pintaIng(){if(ed.kg)for(const [k] of PARTES)$('ings-'+k).innerHTML=vIng(k);else $('ings').innerHTML=vIng();resumo()}
 function pintaNovo(){if(ed){$('usos').innerHTML=vUsos();pintaIng()}else render()}
 const A={
   novo(){abre(novoBolo())},
+  divide(b){div=b.dataset.k;busca='';render()},
+  opcnovo(){(ed.opc??=[]).push({n:'',v:'',por:'kg'});$('opcs').innerHTML=vOpc();resumo();$('on'+(ed.opc.length-1)).focus()},
+  opcx(b){ed.opc.splice(+b.dataset.i,1);$('opcs').innerHTML=vOpc();resumo()},
   editar(b){abre({...novoBolo(),...limpa(D.bolos[b.dataset.id]),id:b.dataset.id})},
   duplicar(b){const c=limpa(D.bolos[b.dataset.id]);abre({...novoBolo(),...c,nome:c.nome+' (cópia)'})},
   voltar:fecha,
   async salvar(b){if(!ed.nome.trim()){toast('Coloque o nome do bolo');$('b-nome').focus();return}
-    const {id,...d}=limpa(ed);d.nome=d.nome.trim();d.tipo=d.tipo.trim();d.ing=d.ing.filter(x=>x.id?D.itens[x.id]:x.n||x.v);b.disabled=true;const ok=await grava('bolos',id||uid(),d);b.disabled=false;if(ok){fecha();toast('Bolo salvo')}},
+    const {id,...d}=limpa(ed);d.nome=d.nome.trim();d.tipo=d.tipo.trim();d.ing=d.ing.filter(x=>x.id?D.itens[x.id]:x.n||x.v);if(d.kg){if(!N(d.peso)){toast('Coloque o peso do bolo pronto');$('b-peso').focus();return}const vi={};d.opc=(d.opc||[]).filter(o=>(o.n=o.n.trim())&&!vi[o.n]&&(vi[o.n]=1))}b.disabled=true;const ok=await grava('bolos',id||uid(),d);b.disabled=false;if(ok){fecha();toast('Bolo salvo')}},
   async excluir(b){if(await tiraBolo(b.dataset.id))render()},
   async apagar(){if(await tiraBolo(ed.id))fecha()},
-  ingfixo(){ed.ing.push({n:'',v:''});pintaIng();$('in'+(ed.ing.length-1)).focus()},
+  ingfixo(b){const p=b.dataset.p;ed.ing.push({n:'',v:'',...(p?{p}:{})});pintaIng();$('in'+(ed.ing.length-1)).focus()},
   ingx(b){ed.ing.splice(+b.dataset.i,1);pintaIng()},
-  abrenovo(b){novo=b.dataset.c;pintaNovo();$('nn').focus()},
+  abrenovo(b){novo=b.dataset.c;novoP=b.dataset.p||'';pintaNovo();$('nn').focus()},
   fechanovo(){novo='';pintaNovo()},
   async itx(b){const id=b.dataset.id,v=D.itens[id],n=Object.values(D.bolos).filter(x=>N(x.usa?.[id])||x.ing?.some(y=>y.id===id)).length;if(!v||!await confirma('Excluir este item?',`Deseja mesmo excluir "${v.nome}"?`+(n?` Ele sai de ${n} ${n==1?'bolo':'bolos'} e muda o preço.`:'')))return;if(await grava('itens',id)){render();toast(n?`Apagado e retirado de ${n} ${n==1?'bolo':'bolos'}`:'Item apagado',()=>grava('itens',id,v))}},
   async desfaz(){const u=undo;$('toast').hidden=true;if(u&&await u())render()},
@@ -381,9 +426,9 @@ const A={
   vmes(b){vd.aba='mes';vd.mes=b.dataset.d;render();scrollTo(0,0)},
   vedita(b){const v=D.vendas[diaV()]?.l?.[b.dataset.id];if(!v)return;const tem=!!D.bolos[v.b];vf={...vf0(),...v,id:b.dataset.id,b:tem?v.b:'_',q:V(v.q),p:v.p.toFixed(2).replace('.',',')};render();$('fv').scrollIntoView({block:'center'})},
   vcancela(){vf=vf0();render()},
-  async vapaga(b){const dia=diaV(),id=b.dataset.id,v=D.vendas[dia]?.l?.[id];if(v&&await confirma('Excluir esta venda?',`Deseja mesmo excluir "${V(v.q)}x ${v.n}", de ${R(tV(v))}?`)&&await juntaV(dia,{[id]:null})){if(vf.id===id)vf=vf0();render();toast('Venda apagada',()=>juntaV(dia,{[id]:v}))}},
-  async orvenda(b){b.disabled=true;const x={},dia=hoje(),mk=(n,q,p,c,bo)=>x[uid()]={b:bo||'_',n:n+(orc.cliente?' - '+orc.cliente:''),q,p,c,k:'ind',pg:'',nf:false,h:Date.now()};
-    for(const l of orc.l){const bo=D.bolos[l.id];if(!bo||!N(l.q))continue;const k=calc(bo);mk(bo.nome,N(l.q),k.preco,k.preco-k.lucro,l.id)}
+  async vapaga(b){const dia=diaV(),id=b.dataset.id,v=D.vendas[dia]?.l?.[id];if(v&&await confirma('Excluir esta venda?',`Deseja mesmo excluir "${qx(v.q,v.u)+v.n}", de ${R(tV(v))}?`)&&await juntaV(dia,{[id]:null})){if(vf.id===id)vf=vf0();render();toast('Venda apagada',()=>juntaV(dia,{[id]:v}))}},
+  async orvenda(b){b.disabled=true;const x={},dia=hoje(),mk=(n,q,p,c,bo,kg)=>x[uid()]={...(kg?{u:'kg'}:{}),b:bo||'_',n:n+(orc.cliente?' - '+orc.cliente:''),q,p,c,k:'ind',pg:'',nf:false,h:Date.now()};
+    for(const l of orc.l){const y=linhaOrc(l);if(y)mk(y.n,y.q,y.t/y.q,y.k/y.q,y.id,y.kg)}
     if(N(orc.cq)&&N(orc.cv))mk('Caixas',N(orc.cq),N(orc.cv),'');if(N(orc.entrega))mk('Entrega',1,N(orc.entrega),'');
     if(await juntaV(dia,x)){vd.aba='dia';vd.dia='';location.hash='vendas';toast('Venda registrada. Confira a forma de pagamento.')}else b.disabled=false},
   copiames(){copia(txtMes())},
@@ -410,14 +455,15 @@ const A={
 addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 addEventListener('submit',async ev=>{ev.preventDefault();if(ev.target.id==='fv')return lancaVenda();const c=ev.target.dataset.novo,nome=$('nn').value.trim();if(!c||!nome)return;const id=uid(),valor=N($('nv').value)||'';
   if(c==='ing'){const qtd=N($('nq').value),un=$('nu').value,q=$('nuq')?.value||'',u=$('nuu')?.value||un;if(!valor||!qtd){toast('Coloque o preço e quanto vem no pacote');return}
-    if(await grava('itens',id,{cat:c,nome,valor,qtd,un})){novo='';if(ed)ed.ing.push({id,q,u});pintaNovo();toast('Ingrediente incluído')}return}
+    if(await grava('itens',id,{cat:c,nome,valor,qtd,un})){novo='';if(ed)ed.ing.push({id,q,u,...(novoP?{p:novoP}:{})});pintaNovo();toast('Ingrediente incluído')}return}
   if(await grava('itens',id,{cat:c,nome,valor})){novo='';if(ed){ed.usa[id]='1';$('usos').innerHTML=vUsos();resumo()}else render();toast('Item incluído')}});
 addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
   if(t.id==='busca'){busca=t.value;$('lb').innerHTML=vLista()}
   else if(d.o){orc[d.o]=t.value;guardaOrc();pintaTot()}
   else if(d.v){vf[d.v]=t.type==='checkbox'?t.checked:t.value;pintaV()}
+  else if(d.oop){const l=orc.l[d.oop];l.op={...l.op,[d.n]:t.checked};guardaOrc();pintaTot()}
   else if(d.oq){orc.l[d.oq].q=t.value;guardaOrc();pintaTot()}
-  else if(ed){if(d.k)ed[d.k]=t.value;else if(d.ing)ed.ing[d.ing][d.f]=t.value;
+  else if(ed){if(d.k)ed[d.k]=t.value;else if(d.ing)ed.ing[d.ing][d.f]=t.value;else if(d.pr)(ed.pr??={})[d.pr]=t.value;else if(d.opc)ed.opc[d.opc][d.f]=t.value;
     else if(d.uso){if(t.checked)ed.usa[d.uso]='1';else delete ed.usa[d.uso];$('q-'+d.uso).value=t.checked?'1':''}
     else if(d.qtd){if(N(t.value))ed.usa[d.qtd]=t.value;else delete ed.usa[d.qtd];$('u-'+d.qtd).checked=!!N(t.value)}else return;resumo()}
 });
@@ -427,8 +473,8 @@ addEventListener('change',async ev=>{const t=ev.target,d=t.dataset;
   if(t.id==='v-dia'){vd.dia=t.value&&t.value!==hoje()?t.value:'';render();return}
   if(t.id==='v-b'){vf={...vf,b:t.value,c:'',p:D.bolos[t.value]?calc(D.bolos[t.value]).preco.toFixed(2).replace('.',','):''};render();return}
   if(t.id==='nu'){if($('nuu'))$('nuu').innerHTML=optU(t.value==='dz'?'un':t.value,UN[t.value][0]);return}
-  if(t.id==='ing-add'&&t.value){const un=D.itens[t.value].un;ed.ing.push({id:t.value,q:'',u:un==='dz'?'un':un==='kg'?'g':un==='L'?'ml':un});pintaIng();$('iq'+(ed.ing.length-1)).focus();return}
-  if(t.id==='o-add'&&t.value){const x=orc.l.find(x=>x.id===t.value);if(x)x.q=String(N(x.q)+1);else orc.l.push({id:t.value,q:'1'});guardaOrc();render()}
+  if(t.id.startsWith('ing-add')&&t.value){const un=D.itens[t.value].un;ed.ing.push({id:t.value,q:'',u:un==='dz'?'un':un==='kg'?'g':un==='L'?'ml':un,...(d.p?{p:d.p}:{})});pintaIng();$('iq'+(ed.ing.length-1)).focus();return}
+  if(t.id==='o-add'&&t.value){const x=!D.bolos[t.value]?.kg&&orc.l.find(x=>x.id===t.value);if(x)x.q=String(N(x.q)+1);else orc.l.push({id:t.value,q:'1'});guardaOrc();render()}
   else if(d.it){const i=D.itens[d.it];if(!i)return;const v=d.f==='valor'||d.f==='qtd'?N(t.value)||'':t.value.trim();if(d.f==='nome'&&!v){t.value=i.nome;return}if(v===i[d.f])return;D.itens[d.it]={...i,[d.f]:v};if(d.f==='valor')t.value=v?v.toFixed(2).replace('.',','):'';if(await grava('itens',d.it,D.itens[d.it])){const al=$('al-'+d.it),t2=linhaAl(D.itens[d.it]);if(al)al.textContent=t2;toast(t2?'Salvo. O preço está muito abaixo do mercado.':'Salvo')}}
   else if(d.c){const tx=/^(mei|emp)/.test(d.c),v=tx?t.value.trim():t.value.trim()===''?'':N(t.value);D.config.geral={...cfg(),[d.c]:v};if(!tx){if(v===''&&t.id!=='c-arred')t.value=V(pct(d.c));$('exj').textContent=exemplo()}if(await grava('config','geral',D.config.geral)){if(tx){if(digitando())pend=true;else render()}toast('Salvo')}}
 });
