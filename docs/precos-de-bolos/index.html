@@ -102,7 +102,7 @@ const pct=k=>{const v=cfg()[k];return String(v??'')===''?PCT.find(x=>x[0]===k)[2
 // Unidades: [grupo, quanto vale na unidade menor]
 const UN={g:['peso',1],kg:['peso',1000],ml:['vol',1],L:['vol',1000],un:['un',1],dz:['un',12]},NU={g:'g',kg:'kg',ml:'ml',L:'litro',un:'unidade',dz:'dúzia'};
 // Peso de 1 ml em gramas. O que não está na lista conta como água
-const DENS=[[/leite condensado|doce de leite/,1.3],[/^mel\b|melado|glucose|xarope/,1.4],[/leite de coco|creme de leite|nata|chantilly/,1],[/oleo|azeite/,.92],[/leite|iogurte|bebida lactea/,1.03]];
+const DENS=[[/leite condensado|doce de leite/,1.3],[/^mel\b|melado|glucose|xarope/,1.4],[/vinagre/,1.01],[/licor|calda/,1.2],[/suco|polpa/,1.04],[/vodka|rum\b|conhaque|cachaca|whisky|uisque/,.95],[/leite de coco|creme de leite|\bnata\b|chantilly/,1],[/oleo|azeite/,.92],[/leite|iogurte|bebida lactea/,1.03]];
 const dens=n=>{const t=semAc(n);return DENS.find(d=>d[0].test(t))?.[1]||1};
 function conv(nome,q,de,para){
   const a=UN[de],b=UN[para];if(!a||!b||(a[0]==='un')!==(b[0]==='un'))return null;
