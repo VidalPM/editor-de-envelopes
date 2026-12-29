@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Preços Kah Ferreira Caseirinhos</title>
+<meta name="claude:search" content="Aplicativo de precificação de bolos caseiros da KAH FERREIRA CASEIRINHOS. Cadastra cada bolo com ingredientes, mão de obra, custos adicionais, embalagem, etiqueta, ornamentação e lucro, calcula o preço de venda e monta orçamentos com entrega e caixas à parte. Visual de bolo de cenoura com cobertura de chocolate. Também: calculadora de preço, ficha técnica, confeitaria.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c100b);--ink:light-dark(#2e150c,#fbeadb);--mut:light-dark(#75564a,#c9aa99);--choc:light-dark(#4b2114,#38180e);--cen:light-dark(#f9a826,#c9780c);--cenink:light-dark(#2e150c,#fff);--pan:light-dark(#fff3df,#2c1a12);--line:light-dark(#e6d0bd,#523327);--btn:light-dark(#4b2114,#f9a826);--btnt:light-dark(#fff,#2e150c);--red:light-dark(#b3201c,#ff9d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
+header{background:var(--choc);color:#fff;padding:18px max(4vw,16px) 6px}
+h1{font-size:clamp(25px,6.5vw,40px);max-width:1100px;margin:auto}
+.drip{background:var(--cen);height:34px}.drip svg{display:block;width:100%;height:34px;fill:var(--choc)}
+.top{background:var(--cen);color:var(--cenink);padding:4px max(4vw,16px) 20px}
+.in,main{max-width:1100px;margin:auto}
+.top .in{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h2{font-size:32px}
+main{padding:20px max(4vw,16px)}
+button,.btn{font:700 16px Nunito,system-ui,sans-serif;min-height:44px;padding:9px 18px;border-radius:12px;border:0;background:var(--btn);color:var(--btnt);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.top button{background:#4b2114;color:#fff}
+.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.x{background:transparent;color:var(--red);padding:0;width:44px;flex:none;font-size:22px}
+:focus-visible{outline:3px solid light-dark(#d1481a,#ffd28a);outline-offset:2px}
+input,select,textarea{font:16px Nunito,system-ui,sans-serif;width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label{display:block;font-weight:600}label input,label select{margin-top:4px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--pan);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:22px}.big{font-size:36px;font-weight:700}
+.row{display:flex;gap:10px;align-items:center}.row>.g{flex:1}.r{flex-wrap:wrap}
+.m{color:var(--mut);font-size:15px;margin:0}.w{color:var(--red);font-weight:600;font-size:15px;margin:0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}.kv b{white-space:nowrap}
+section{margin:0 0 30px}section>h3{font-size:23px;margin-bottom:10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.ln{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ln .v{width:112px;flex:none}.ln .q{width:72px;flex:none;text-align:center}
+.pick{display:flex;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--line)}
+.pick label{flex:1;display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.pick input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:#c05a12}
+.pick .q{width:68px;flex:none;text-align:center}
+.bar{position:fixed;inset:auto 0 0;background:var(--choc);color:#fff;z-index:5;padding:8px max(4vw,10px) calc(8px + env(safe-area-inset-bottom,0px))}
+nav .in{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:640px}
+nav a{color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:15px;padding:12px 2px;border-radius:12px}
+nav a[aria-current]{background:#f9a826;color:#2e150c}
+#pbar .in{display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:760px}#pbar button{background:#f9a826;color:#2e150c}#pbar .big{font-size:28px}
+#pbar small{font-size:14px;display:block}
+.ed{max-width:760px;margin:auto}
+#toast{position:fixed;left:50%;translate:-50%;bottom:88px;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;width:max-content;max-width:92vw}#toast button{background:transparent;color:inherit;text-decoration:underline;padding:0 6px}
+.note{background:var(--pan);padding:10px 14px;border-radius:12px;margin:0 0 16px}
+</style></head><body>
+<header><h1>KAH FERREIRA CASEIRINHOS</h1></header>
+<div class="drip"><svg viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H400V9C392 9 392 24 383 24S374 10 362 10 352 32 341 32 331 12 316 12 304 21 294 21 284 8 268 8 257 29 246 29 236 11 220 11 208 19 198 19 188 9 173 9 162 33 151 33 141 12 126 12 115 23 105 23 95 8 80 8 69 27 59 27 49 11 35 11 24 20 14 20 8 9 0 9Z"/></svg></div>
+<div class="top"><div class="in"><h2 id="tt">Bolos</h2><span id="act"></span></div></div>
+<main><p class="note" id="aviso" role="status">Carregando seus dados…</p><div id="view"></div></main>
+<nav class="bar" id="nav"><div class="in"><a href="#bolos">Bolos</a><a href="#orcamento">Orçamento</a><a href="#itens">Itens</a><a href="#ajustes">Ajustes</a></div></nav>
+<div class="bar" id="pbar" hidden><div class="in"><div aria-live="polite"><small id="pc"></small><span class="big" id="pp"></span></div><button data-a="salvar" id="bsalvar">Salvar</button></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i), hot=window.claude?.hot;
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=n=>(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+// Aceita "12,50", "12.50" e "1.250,00"
+const N=s=>{s=String(s??'').replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>0?n:0};
+const V=n=>n===''||n==null?'':String(n).replace('.',',');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const CATS=[['adicionais','Custos adicionais'],['embalagens','Embalagens'],['etiquetas','Etiquetas'],['ornamentacoes','Ornamentações'],['outros','Outros itens']];
+const INICIAIS={gas:['adicionais','Gás',''],luz:['adicionais','Luz',''],agua:['adicionais','Água',''],etiqueta:['etiquetas','Etiqueta',.5],fitas:['ornamentacoes','Fitas',''],tecidos:['ornamentacoes','Tecidos','']};
+const TT={bolos:'Bolos',orcamento:'Orçamento',itens:'Itens e valores',ajustes:'Ajustes'};
+let D={itens:{},bolos:{},config:{}}, ed=null, pronto=false, store=null, busca='', undo=null, tmr, novo='';
+const orc0=()=>({cliente:'',l:[],entrega:'',cq:'',cv:''});
+let orc=orc0();try{orc={...orc0(),...JSON.parse(localStorage.getItem('kah-orc')||'{}')}}catch{}
+const guardaOrc=()=>{try{localStorage.setItem('kah-orc',JSON.stringify(orc))}catch{}};
+const cfg=()=>D.config.geral||{};
+const lista=o=>Object.entries(o).map(([id,d])=>({id,...d})).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+
+function calc(b){
+  const p={ing:(b.ing||[]).reduce((s,x)=>s+N(x.v),0),mo:b.moModo==='tempo'?N(b.min)/60*N(cfg().hora):N(b.mo)};
+  let sem=0;for(const [c] of CATS)p[c]=0;
+  for(const [id,q] of Object.entries(b.usa||{})){const i=D.itens[id];if(!i||!N(q))continue;if(!N(i.valor))sem++;if(p[i.cat]==null)p.outros+=N(i.valor)*N(q);else p[i.cat]+=N(i.valor)*N(q)}
+  const custo=Object.values(p).reduce((a,x)=>a+x,0);
+  const pct=String(b.lucro??'')!==''?N(b.lucro):String(cfg().lucro??'')!==''?N(cfg().lucro):null;
+  let preco=Math.round(custo*(1+(pct||0)/100)*100)/100;const st=N(cfg().arred);
+  if(st&&preco)preco=Math.ceil(Math.round(preco/st*1e4)/1e4)*st;
+  return{p,custo,pct,preco,lucro:preco-custo,sem};
+}
+const avisos=c=>[c.pct==null?'Falta definir o lucro':'',c.sem?(c.sem==1?'1 item usado está sem valor':c.sem+' itens usados estão sem valor'):''].filter(Boolean).map(t=>`<p class="w">${t}</p>`).join('');
+
+/* Telas */
+function vBolos(){
+  const todos=lista(D.bolos);
+  if(!todos.length)return pronto?`<section class="card"><h3>Cadastre o primeiro bolo</h3><p>Antes, abra Itens e coloque o valor do gás, da luz, da água e das embalagens. Eles entram no cálculo de cada bolo.</p><div class="row r"><a class="btn" href="#itens">Colocar valores dos itens</a><button class="sec" data-a="novo">Cadastrar bolo</button></div></section>`:'';
+  return `<input id="busca" type="search" aria-label="Buscar bolo ou tipo" placeholder="Buscar bolo ou tipo" value="${e(busca)}" style="margin-bottom:20px"><div id="lb">${vLista()}</div>`;
+}
+function vLista(){
+  const q=busca.trim().toLowerCase(),g={};
+  for(const b of lista(D.bolos))if(!q||(b.nome+' '+b.tipo).toLowerCase().includes(q))(g[b.tipo||'Sem tipo']??=[]).push(b);
+  return Object.keys(g).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>`<section><h3>${e(t)}</h3><div class="grid">${g[t].map(b=>{const c=calc(b),em=Object.keys(b.usa||{}).filter(i=>N(b.usa[i])&&D.itens[i]?.cat==='embalagens').map(i=>D.itens[i].nome);
+    return `<article class="card"><h3>${e(b.nome)}</h3><div class="big">${R(c.preco)}</div><div><div class="kv"><span>Custo para fazer</span><b>${R(c.custo)}</b></div><div class="kv"><span>Lucro</span><b>${R(c.lucro)}</b></div></div><p class="m">Embalagem: ${e(em.join(', ')||'nenhuma')}</p>${avisos(c)}<div class="row r" style="margin-top:auto"><button data-a="editar" data-id="${e(b.id)}">Editar</button><button class="sec" data-a="duplicar" data-id="${e(b.id)}">Duplicar</button></div></article>`}).join('')}</div></section>`).join('')||'<p>Nenhum bolo com esse nome.</p>';
+}
+const vIng=()=>ed.ing.map((x,i)=>`<div class="ln"><input id="in${i}" data-ing="${i}" data-f="n" aria-label="Ingrediente" placeholder="Ingrediente" value="${e(x.n)}"><input class="v" id="iv${i}" data-ing="${i}" data-f="v" inputmode="decimal" aria-label="Valor em reais" placeholder="R$" value="${e(x.v)}"><button class="x" data-a="ingx" data-i="${i}" aria-label="Remover ingrediente">×</button></div>`).join('');
+const vUsos=()=>CATS.map(([c,t])=>{const l=lista(D.itens).filter(i=>i.cat===c);return `<section><h3>${t}</h3>${l.map(i=>{const q=ed.usa[i.id];return `<div class="pick"><label><input type="checkbox" id="u-${e(i.id)}" data-uso="${e(i.id)}" ${N(q)?'checked':''}><span>${e(i.nome)} <span class="m">${N(i.valor)?R(N(i.valor)):'sem valor'}</span></span></label><input class="q" id="q-${e(i.id)}" data-qtd="${e(i.id)}" inputmode="decimal" aria-label="Quantidade de ${e(i.nome)}" value="${e(N(q)?q:'')}" placeholder="Qtd"></div>`}).join('')}${vNovo(c)}</section>`}).join('');
+const vNovo=c=>novo===c?`<form class="ln" data-novo="${c}" style="margin-top:10px"><input id="nn" aria-label="Nome do item" placeholder="Nome do item" required><input class="v" id="nv" inputmode="decimal" aria-label="Valor em reais" placeholder="R$"><button>Incluir</button></form>`:`<button class="sec" data-a="abrenovo" data-c="${c}" style="margin-top:10px">Acrescentar item</button>`;
+function vEd(){
+  const tipos=[...new Set(lista(D.bolos).map(b=>b.tipo).filter(Boolean))];
+  return `<div class="ed"><section class="two"><label>Nome do bolo<input id="b-nome" data-k="nome" value="${e(ed.nome)}" placeholder="Ex.: Cenoura com chocolate"></label><label>Tipo<input id="b-tipo" data-k="tipo" list="tipos" value="${e(ed.tipo)}" placeholder="Ex.: Caseirinho, Vulcão"></label><datalist id="tipos">${tipos.map(t=>`<option value="${e(t)}">`).join('')}</datalist></section>
+  <section><h3>Custo dos ingredientes</h3><div id="ings">${vIng()}</div><button class="sec" data-a="ingmais">Acrescentar ingrediente</button></section>
+  <section><h3>Mão de obra</h3><div class="two"><label>Calcular por<select id="b-modo" data-k="moModo"><option value="valor">Valor por bolo</option><option value="tempo" ${ed.moModo==='tempo'?'selected':''}>Tempo de trabalho</option></select></label><label id="lmo">Valor em R$<input id="b-mo" data-k="mo" inputmode="decimal" value="${e(ed.mo)}"></label><label id="lmin">Minutos<input id="b-min" data-k="min" inputmode="numeric" value="${e(ed.min)}"></label></div><p class="m" id="hmo" style="margin-top:8px"></p></section>
+  <div id="usos">${vUsos()}</div>
+  <section><h3>Lucro</h3><label style="max-width:340px">% sobre o custo<input id="b-lucro" data-k="lucro" inputmode="decimal" value="${e(ed.lucro)}" placeholder="${String(cfg().lucro??'')!==''?'Padrão: '+e(V(cfg().lucro))+'%':'Ex.: 50'}"></label></section>
+  <section><h3>Resumo</h3><div id="res"></div></section>
+  <div class="row r"><button class="sec" data-a="voltar">Voltar sem salvar</button>${ed.id?`<button class="sec" data-a="apagar" style="color:var(--red)">Apagar bolo</button>`:''}</div></div>`;
+}
+function resumo(){
+  const c=calc(ed),n={ing:'Ingredientes',mo:'Mão de obra',...Object.fromEntries(CATS)};
+  $('res').innerHTML=Object.keys(n).filter(k=>c.p[k]).map(k=>`<div class="kv"><span>${n[k]}</span><b>${R(c.p[k])}</b></div>`).join('')+`<div class="kv"><b>Custo total</b><b>${R(c.custo)}</b></div><div class="kv"><span>Lucro</span><b>${R(c.lucro)}</b></div>`+avisos(c)+'<p class="m" style="margin-top:8px">Entrega e caixa de transporte ficam à parte, no Orçamento.</p>';
+  $('pc').textContent='Custo '+R(c.custo)+', lucro '+R(c.lucro);$('pp').textContent=R(c.preco);
+  const t=ed.moModo==='tempo';$('lmo').hidden=t;$('lmin').hidden=!t;$('hmo').textContent=t?(N(cfg().hora)?'Usando '+R(N(cfg().hora))+' por hora.':'Coloque o valor da sua hora em Ajustes.'):'';
+}
+function vItens(){return '<p>Coloque aqui o valor gasto <b>por bolo</b> em cada item. Quando um valor muda, o preço de todos os bolos que usam o item é recalculado.</p>'+CATS.map(([c,t])=>`<section><h3>${t}</h3>${lista(D.itens).filter(i=>i.cat===c).map(i=>`<div class="ln"><input id="n-${e(i.id)}" data-it="${e(i.id)}" data-f="nome" aria-label="Nome do item" value="${e(i.nome)}"><input class="v" id="v-${e(i.id)}" data-it="${e(i.id)}" data-f="valor" inputmode="decimal" placeholder="R$" aria-label="Valor de ${e(i.nome)}" value="${e(N(i.valor)?N(i.valor).toFixed(2).replace('.',','):'')}"><button class="x" data-a="itx" data-id="${e(i.id)}" aria-label="Apagar ${e(i.nome)}">×</button></div>`).join('')}${vNovo(c)}</section>`).join('')}
+function vOrc(){
+  const bs=lista(D.bolos);
+  return `<div class="ed"><section><label>Cliente<input id="o-cli" data-o="cliente" value="${e(orc.cliente)}" placeholder="Nome (opcional)"></label></section>
+  <section><h3>Bolos do pedido</h3>${orc.l.map((x,i)=>{const b=D.bolos[x.id];return b?`<div class="ln"><span class="g" style="flex:1">${e(b.nome)}<br><span class="m">${R(calc(b).preco)} cada</span></span><input class="q" id="oq${i}" data-oq="${i}" inputmode="numeric" aria-label="Quantidade de ${e(b.nome)}" value="${e(x.q)}"><button class="x" data-a="orx" data-i="${i}" aria-label="Tirar do pedido">×</button></div>`:''}).join('')}
+  ${bs.length?`<select id="o-add" aria-label="Acrescentar bolo"><option value="">Acrescentar bolo…</option>${bs.map(b=>`<option value="${e(b.id)}">${e(b.nome)}${b.tipo?' ('+e(b.tipo)+')':''}</option>`).join('')}</select>`:'<p>Cadastre um bolo primeiro. <a href="#bolos" style="color:inherit">Ir para Bolos</a></p>'}</section>
+  <section><h3>À parte</h3><div class="two"><label>Entrega em R$<input id="o-ent" data-o="entrega" inputmode="decimal" value="${e(orc.entrega)}"></label><label>Quantas caixas<input id="o-cq" data-o="cq" inputmode="numeric" value="${e(orc.cq)}"></label><label>Valor de cada caixa em R$<input id="o-cv" data-o="cv" inputmode="decimal" value="${e(orc.cv)}"></label></div><p class="m" style="margin-top:8px">Caixa para colocar o bolo já embalado. Deixe em branco se não usar.</p></section>
+  <section class="card" id="otot"></section><button class="sec" data-a="orlimpa">Limpar orçamento</button></div>`;
+}
+function totOrc(){
+  const L=orc.l.filter(x=>D.bolos[x.id]&&N(x.q)).map(x=>({n:D.bolos[x.id].nome,q:N(x.q),t:calc(D.bolos[x.id]).preco*N(x.q)}));
+  const ex=[];if(N(orc.cq)&&N(orc.cv))ex.push([`Caixas (${V(N(orc.cq))})`,N(orc.cq)*N(orc.cv)]);if(N(orc.entrega))ex.push(['Entrega',N(orc.entrega)]);
+  const rows=[...L.map(x=>[`${V(x.q)}x ${x.n}`,x.t]),...ex],tot=rows.reduce((s,r)=>s+r[1],0);
+  const txt=['*KAH FERREIRA CASEIRINHOS*',orc.cliente?'Orçamento para '+orc.cliente:'Orçamento','',...rows.map(r=>r[0]+': '+R(r[1])),'','*Total: '+R(tot)+'*'].join('\n');
+  return{rows,tot,txt};
+}
+function pintaTot(){const t=totOrc();$('otot').innerHTML=`<div>${t.rows.map(r=>`<div class="kv"><span>${e(r[0])}</span><b>${R(r[1])}</b></div>`).join('')}</div><span>Total</span><div class="big">${R(t.tot)}</div>${t.tot?`<div class="row r"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t.txt)}">Enviar no WhatsApp</a><button class="sec" data-a="copiaorc">Copiar texto</button></div>`:''}`}
+function vAj(){const c=cfg();return `<div class="ed"><section class="two"><label>Lucro padrão, % sobre o custo<input id="c-lucro" data-c="lucro" inputmode="decimal" value="${e(V(c.lucro))}" placeholder="Ex.: 50"></label><label>Valor da hora de trabalho em R$<input id="c-hora" data-c="hora" inputmode="decimal" value="${e(V(c.hora))}" placeholder="Ex.: 20,00"></label><label>Arredondar o preço para cima<select id="c-arred" data-c="arred">${[['0','Não arredondar'],['0.5','De 50 em 50 centavos'],['1','Para real inteiro']].map(o=>`<option value="${o[0]}" ${N(c.arred)===+o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></section><p class="m" style="margin:-14px 0 28px">O lucro padrão vale para os bolos que não têm um lucro próprio. Com custo de R$ 20,00 e lucro de 50%, o preço fica R$ 30,00.</p>
+  <section><h3>Cópia de segurança</h3><p>Copie seus dados e guarde o texto em uma conversa ou bloco de notas. Para recuperar, cole aqui.</p><button class="sec" data-a="copiadados">Copiar meus dados</button><textarea id="rest" rows="3" aria-label="Colar cópia de segurança" placeholder="Cole aqui a cópia guardada" style="margin:12px 0 8px"></textarea><button class="sec" data-a="restaura">Recuperar dados colados</button></section></div>`}
+
+/* Navegação */
+const aba=()=>TT[location.hash.slice(1)]?location.hash.slice(1):'bolos';
+function render(){
+  const a=aba(),el=document.activeElement,f=el?.id,sel=el?.selectionStart,val=el?.value,mant=$('view').contains(el)&&/^(nn|nv|rest|busca)$/.test(f);
+  $('tt').textContent=ed?(ed.id?'Editar bolo':'Novo bolo'):TT[a];
+  $('act').innerHTML=!ed&&a==='bolos'&&pronto?'<button data-a="novo">Novo bolo</button>':'';
+  $('nav').hidden=!!ed;$('pbar').hidden=!ed;
+  document.querySelectorAll('nav a').forEach(x=>x.hash==='#'+a?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  $('view').innerHTML=!pronto?'':ed?vEd():{bolos:vBolos,orcamento:vOrc,itens:vItens,ajustes:vAj}[a]();
+  if(pronto){if(ed)resumo();else if(a==='orcamento')pintaTot()}
+  if(f&&$(f)&&el!==$(f)){$(f).focus({preventScroll:true});if(mant)$(f).value=val;try{$(f).setSelectionRange(sel,sel)}catch{}}
+}
+// Dado novo chegando: não redesenha enquanto alguém digita
+let pend=false;
+const digitando=()=>/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)&&document.activeElement.type!=='checkbox'&&$('view').contains(document.activeElement);
+function chegou(){if(ed){resumo();return}if(digitando())pend=true;else render()}
+addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!digitando()&&!ed){pend=false;render()}},150));
+function abre(b){ed=b;novo='';render();scrollTo(0,0)}
+function fecha(){ed=null;novo='';render();scrollTo(0,0)}
+function toast(t,des){undo=des||null;$('toast').innerHTML=`<span>${e(t)}</span>${des?'<button data-a="desfaz">Desfazer</button>':''}`;$('toast').hidden=false;clearTimeout(tmr);tmr=setTimeout(()=>$('toast').hidden=true,des?8000:3500)}
+
+/* Gravação: uma por vez */
+let fila=Promise.resolve();
+function grava(col,id,d){return fila=fila.then(async()=>{try{d?await store.set(col,id,d):await store.del(col,id);if(d)D[col][id]=d;else delete D[col][id];return true}catch(x){toast(x?.code==='quota_exceeded'?'Espaço cheio: não foi salvo.':'Não foi salvo. Confira a internet e tente de novo.');return false}})}
+async function copia(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch{toast('Não deu para copiar neste aparelho')}}
+const limpa=o=>JSON.parse(JSON.stringify(o));
+const novoBolo=()=>({nome:'',tipo:'',ing:[{n:'',v:''}],moModo:'valor',mo:'',min:'',lucro:'',usa:Object.fromEntries(Object.entries(D.itens).filter(x=>x[1].cat==='adicionais').map(x=>[x[0],'1']))});
+const A={
+  novo(){abre(novoBolo())},
+  editar(b){abre({...novoBolo(),...limpa(D.bolos[b.dataset.id]),id:b.dataset.id})},
+  duplicar(b){const c=limpa(D.bolos[b.dataset.id]);abre({...novoBolo(),...c,nome:c.nome+' (cópia)'})},
+  voltar:fecha,
+  async salvar(b){if(!ed.nome.trim()){toast('Coloque o nome do bolo');$('b-nome').focus();return}
+    const {id,...d}=limpa(ed);d.nome=d.nome.trim();d.tipo=d.tipo.trim();d.ing=d.ing.filter(x=>x.n||x.v);b.disabled=true;const ok=await grava('bolos',id||uid(),d);b.disabled=false;if(ok){fecha();toast('Bolo salvo')}},
+  async apagar(){const id=ed.id,v=D.bolos[id];if(await grava('bolos',id)){fecha();toast('Bolo apagado',()=>grava('bolos',id,v))}},
+  ingmais(){ed.ing.push({n:'',v:''});$('ings').innerHTML=vIng();$('in'+(ed.ing.length-1)).focus()},
+  ingx(b){ed.ing.splice(+b.dataset.i,1);$('ings').innerHTML=vIng();resumo()},
+  abrenovo(b){novo=b.dataset.c;if(ed)$('usos').innerHTML=vUsos();else render();$('nn').focus()},
+  async itx(b){const id=b.dataset.id,v=D.itens[id],n=Object.values(D.bolos).filter(x=>N(x.usa?.[id])).length;if(await grava('itens',id)){render();toast(n?`Apagado e retirado de ${n} ${n==1?'bolo':'bolos'}`:'Item apagado',()=>grava('itens',id,v))}},
+  async desfaz(){const u=undo;$('toast').hidden=true;if(u&&await u())render()},
+  orx(b){orc.l.splice(+b.dataset.i,1);guardaOrc();render()},
+  orlimpa(){const v=orc;orc=orc0();guardaOrc();render();toast('Orçamento limpo',async()=>{orc=v;guardaOrc();return true})},
+  copiaorc(){copia(totOrc().txt)},
+  copiadados(){copia(JSON.stringify(D))},
+  async restaura(){let o;try{o=JSON.parse($('rest').value)}catch{}
+    const ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
+    if(!ob(o)||!ob(o.itens)||!ob(o.bolos)){toast('Esse texto não é uma cópia de segurança');return}
+    let n=0;for(const c of['itens','bolos','config'])for(const [id,d] of Object.entries(o[c]||{}))if(/^[\w-]{1,60}$/.test(id)&&ob(d)){if(!await grava(c,id,d))return;n++}
+    $('rest').value='';render();toast(n+' cadastros recuperados')}
+};
+addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
+addEventListener('submit',async ev=>{ev.preventDefault();const c=ev.target.dataset.novo,nome=$('nn').value.trim();if(!c||!nome)return;const id=uid(),valor=N($('nv').value)||'';
+  if(await grava('itens',id,{cat:c,nome,valor})){novo='';if(ed){ed.usa[id]='1';$('usos').innerHTML=vUsos();resumo()}else render();toast('Item incluído')}});
+addEventListener('input',ev=>{const t=ev.target,d=t.dataset;
+  if(t.id==='busca'){busca=t.value;$('lb').innerHTML=vLista()}
+  else if(d.o){orc[d.o]=t.value;guardaOrc();pintaTot()}
+  else if(d.oq){orc.l[d.oq].q=t.value;guardaOrc();pintaTot()}
+  else if(ed){if(d.k)ed[d.k]=t.value;else if(d.ing)ed.ing[d.ing][d.f]=t.value;
+    else if(d.uso){if(t.checked)ed.usa[d.uso]='1';else delete ed.usa[d.uso];$('q-'+d.uso).value=t.checked?'1':''}
+    else if(d.qtd){if(N(t.value))ed.usa[d.qtd]=t.value;else delete ed.usa[d.qtd];$('u-'+d.qtd).checked=!!N(t.value)}else return;resumo()}
+});
+addEventListener('change',async ev=>{const t=ev.target,d=t.dataset;
+  if(t.id==='o-add'&&t.value){const x=orc.l.find(x=>x.id===t.value);if(x)x.q=String(N(x.q)+1);else orc.l.push({id:t.value,q:'1'});guardaOrc();render()}
+  else if(d.it){const i=D.itens[d.it];if(!i)return;const v=d.f==='valor'?N(t.value)||'':t.value.trim();if(d.f==='nome'&&!v){t.value=i.nome;return}if(v===i[d.f])return;D.itens[d.it]={...i,[d.f]:v};if(d.f==='valor')t.value=v?v.toFixed(2).replace('.',','):'';if(await grava('itens',d.it,D.itens[d.it]))toast('Salvo')}
+  else if(d.c){const v=t.value.trim()===''?'':N(t.value);D.config.geral={...cfg(),[d.c]:v};if(await grava('config','geral',D.config.geral))toast('Salvo')}
+});
+addEventListener('hashchange',()=>{if(ed)return;novo='';render();scrollTo(0,0)});
+
+/* Onde os dados ficam: banco do Claude quando aberto pelo link; memória do aparelho quando aberto como arquivo */
+function local(aviso){
+  const K='kah-dados';let ok=true;try{const s=localStorage.getItem(K);if(s)D={itens:{},bolos:{},config:{},...JSON.parse(s)};else D.itens=Object.fromEntries(Object.entries(INICIAIS).map(([k,[cat,nome,valor]])=>[k,{cat,nome,valor}]))}catch{ok=false}
+  const s=(c,i,d)=>{const n=limpa(D);if(d)n[c][i]=d;else delete n[c][i];localStorage.setItem(K,JSON.stringify(n))};
+  store={set:async(c,i,d)=>s(c,i,d),del:async(c,i)=>s(c,i)};pronto=true;
+  $('aviso').hidden=ok&&!aviso;$('aviso').textContent=ok?aviso||'':'Este navegador não permite guardar dados. O que você cadastrar se perde ao fechar.';render();
+}
+async function boot(d){
+  if(d?.ed)ed=d.ed;if(d?.orc)orc=d.orc;
+  render();
+  if(!window.claude?.use)return local('');
+  const t=setTimeout(()=>{$('aviso').hidden=false;$('aviso').textContent='Está demorando para carregar. Confira a internet.'},10000);
+  const db=await window.claude.use('db').catch(()=>null);
+  if(!db){clearTimeout(t);return local('Os dados estão ficando só neste aparelho. Entre na sua conta do Claude para ver os dados salvos.')}
+  store={set:(c,i,x)=>db.doc(c+'/'+i).set(x),del:(c,i)=>db.doc(c+'/'+i).delete()};
+  const veio=new Set();
+  for(const c of['itens','bolos','config'])db.collection(c).onSnapshot(s=>{
+    D[c]=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));
+    if(!s.metadata.fromCache)veio.add(c);
+    if(!pronto&&veio.size===3){pronto=true;clearTimeout(t);$('aviso').hidden=true;render()}else if(pronto)chegou();
+  },()=>{clearTimeout(t);$('aviso').hidden=false;$('aviso').textContent='A conexão com os dados caiu. Feche e abra o app de novo.'});
+}
+hot?.snapshot?.(()=>({ed,orc}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script><script>
+/* Pasta própria dentro do site do Editor de Envelopes. No primeiro acesso, o cache do Editor pode guardar esta página
+   no lugar dele; por isso a página do Editor é buscada de novo, e daí em diante o sw.js desta pasta cuida só do app. */
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{
+  const outro=navigator.serviceWorker.controller&&!navigator.serviceWorker.controller.scriptURL.includes("/kah/");
+  if(outro)setTimeout(()=>fetch("../",{cache:"no-cache"}).catch(()=>{}),1500);
+  setTimeout(()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}),outro?4000:0);
+});
+</script></body></html>
