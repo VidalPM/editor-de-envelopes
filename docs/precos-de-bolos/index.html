@@ -242,16 +242,16 @@ function baixa(n,t,m){const l=document.createElement('a');l.href=URL.createObjec
 
 /* Preço médio de mercado: alerta quando o do app está muito abaixo */
 const REFDATA='2026-12-28',REFTXT='dezembro de 2026',ABAIXO=.2;
-const FT={d:['Deral, governo do Paraná','média do Paraná, nov/2026'],u:['Procon de Umuarama (PR)','média de 6 mercados, nov/2026'],c:['Índice Custo por Prato','Paraná, set/2026'],s:['Procon-SP','São Paulo, set/2026'],l:['Lojas de confeitaria na internet','valor do meio entre 7 lojas, dez/2026']};
+const FT={p:['Deral, governo do Paraná','Paranaguá, 14 a 17/12/2026'],u:['Procon de Umuarama (PR)','média de 6 mercados, nov/2026'],c:['Índice Custo por Prato','Paraná, set/2026'],s:['Procon-SP','São Paulo, set/2026'],l:['Lojas de confeitaria na internet','valor do meio entre 7 lojas, dez/2026']};
 // [nome sem acento, nome, preço, quantidade, unidade, fonte]
 const REF=[
-[/^ovos?\b/,'Ovos',8.63,1,'dz','d'],[/^acucar( refinado| cristal| branco)?$/,'Açúcar',16.72,5,'kg','u'],[/^(farinha de )?trigo$/,'Farinha de trigo',3.55,1,'kg','u'],
-[/^oleo( de soja)?$/,'Óleo de soja',7.60,900,'ml','u'],[/^leite( integral| longa vida| uht)?$/,'Leite',5.20,1,'L','d'],[/^manteiga\b/,'Manteiga',11.76,200,'g','d'],
+[/^ovos?\b/,'Ovos',7.19,1,'dz','p'],[/^acucar( refinado| cristal| branco)?$/,'Açúcar',16.72,5,'kg','u'],[/^(farinha de )?trigo$/,'Farinha de trigo',4.14,1,'kg','p'],
+[/^oleo( de soja)?$/,'Óleo de soja',7.44,900,'ml','p'],[/^leite( integral| longa vida| uht)?$/,'Leite',5.04,1,'L','p'],[/^manteiga\b/,'Manteiga',8.99,200,'g','p'],
 [/^margarina\b/,'Margarina',4.29,250,'g','c'],[/^leite condensado$/,'Leite condensado',6.19,395,'g','c'],[/^creme de leite$/,'Creme de leite',3,200,'g','c'],
-[/^leite (em po|ninho)\b/,'Leite em pó',18.27,400,'g','c'],[/^chocolate( em po)? 50/,'Chocolate em pó 50%',49.90,1,'kg','l'],[/^fermento( quimico| em po)*$/,'Fermento químico',3.80,100,'g','c'],
-[/^coco ralado\b/,'Coco ralado',6.22,100,'g','c'],[/^(chocolate )?granulado$/,'Granulado',5.10,120,'g','c'],[/^fuba$/,'Fubá',4.43,1,'kg','u'],[/^cenouras?$/,'Cenoura',4.61,1,'kg','d'],
-[/^bananas?\b/,'Banana',3.74,1,'kg','u'],[/^mu[cs]s?arela$/,'Muçarela',48.73,1,'kg','u'],[/^presunto$/,'Presunto',32.51,1,'kg','s'],[/^tomates?$/,'Tomate',16.82,1,'kg','d'],
-[/^cebolas?$/,'Cebola',9.44,1,'kg','d'],[/^alho$/,'Alho',31.12,1,'kg','s'],[/^sal( refinado)?$/,'Sal',2.32,1,'kg','u']];
+[/^leite (em po|ninho)\b/,'Leite em pó',14.99,400,'g','p'],[/^chocolate( em po)? 50/,'Chocolate em pó 50%',49.90,1,'kg','l'],[/^fermento( quimico| em po)*$/,'Fermento químico',3.80,100,'g','c'],
+[/^coco ralado\b/,'Coco ralado',6.22,100,'g','c'],[/^(chocolate )?granulado$/,'Granulado',5.10,120,'g','c'],[/^fuba$/,'Fubá',5.82,1,'kg','p'],[/^cenouras?$/,'Cenoura',4.99,1,'kg','p'],
+[/^bananas?\b/,'Banana',1.99,1,'kg','p'],[/^mu[cs]s?arela$/,'Muçarela',30.95,1,'kg','p'],[/^presunto$/,'Presunto',32.51,1,'kg','s'],[/^tomates?$/,'Tomate',15.99,1,'kg','p'],
+[/^cebolas?$/,'Cebola',8.99,1,'kg','p'],[/^alho$/,'Alho',22.90,1,'kg','p'],[/^laranjas?\b/,'Laranja',3.34,1,'kg','p'],[/^morangos?$/,'Morango',9.68,250,'g','p'],[/^sal( refinado)?$/,'Sal',2.32,1,'kg','u']];
 const semAc=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9% ]/g,' ').replace(/\s+/g,' ').trim();
 // Compara no tamanho do pacote cadastrado. Peso e volume valem 1 para 1 (óleo de 900 ml anotado em g)
 function mercado(i){
@@ -269,7 +269,7 @@ function janela(){
   const l=alertas(),velha=(Date.now()-new Date(REFDATA+'T12:00'))/864e5>90,fator=(1+pct('pDesp')/100)*(1+pct('pMo')/100+pct('pLucro')/100);
   return `<div class="jt"><h3 id="ori-t">Orientações de precificação</h3><button class="x" data-a="fechaori" aria-label="Fechar">×</button></div>
   ${velha?`<p class="w">A pesquisa de preços é de ${REFTXT}. Os valores já podem ter mudado.</p>`:''}
-  ${l.length?`<p>${l.length===1?'Este ingrediente está':'Estes ingredientes estão'} pelo menos 20% abaixo do preço médio. Revise para não vender com prejuízo.</p>${l.map(({i,m})=>{const n=usam(i.id);return `<div class="al"><b>${e(i.nome)}</b><div class="kv"><span>No app</span><b>${R(N(i.valor))}</b></div><div class="kv"><span>Média</span><b>${R(m.med)}</b></div><p class="m">Por ${V(N(i.qtd))} ${NU[i.un]}. Está ${Math.round(m.dif*100)}% abaixo${n?` e entra em ${n} ${n===1?'bolo':'bolos'}`:''}.</p><div class="row r"><button data-a="revisa" data-id="${e(i.id)}">Revisar preço</button><button class="sec" data-a="precook" data-id="${e(i.id)}">Meu preço está certo</button></div></div>`}).join('')}`:'<p><b>Nenhum preço para revisar.</b> Os ingredientes comparados não estão muito abaixo da média, ou você já confirmou o valor.</p>'}
+  ${l.length?`<p>${l.length===1?'Este ingrediente está':'Estes ingredientes estão'} pelo menos 20% abaixo do preço médio. Revise para não vender com prejuízo.</p><p class="m" style="margin-bottom:12px">A comparação usa principalmente preços de Paranaguá (PR).</p>${l.map(({i,m})=>{const n=usam(i.id);return `<div class="al"><b>${e(i.nome)}</b><div class="kv"><span>No app</span><b>${R(N(i.valor))}</b></div><div class="kv"><span>Média</span><b>${R(m.med)}</b></div><p class="m">Por ${V(N(i.qtd))} ${NU[i.un]}. Está ${Math.round(m.dif*100)}% abaixo${n?` e entra em ${n} ${n===1?'bolo':'bolos'}`:''}.</p><div class="row r"><button data-a="revisa" data-id="${e(i.id)}">Revisar preço</button><button class="sec" data-a="precook" data-id="${e(i.id)}">Meu preço está certo</button></div></div>`}).join('')}`:'<p><b>Nenhum preço para revisar.</b> Os ingredientes comparados não estão muito abaixo da média, ou você já confirmou o valor.</p>'}
   <h4>Como manter o preço certo</h4><ul><li>Use o valor da última compra. Revise uma vez por mês e antes da Páscoa e do Natal.</li><li>Comprou em promoção? Cadastre o preço normal, porque a promoção acaba.</li><li>Confira se a quantidade do pacote está certa: 900 g não é 1 kg.</li><li>Cada ${R(1)} que falta no custo tira ${R(fator)} do preço de venda, porque despesas, mão de obra e lucro são calculados sobre ele.</li></ul>
   <details><summary>Ver os preços médios pesquisados</summary><p class="m">Pacotes grandes costumam sair mais baratos por quilo, e o preço muda de mercado para mercado.</p>${REF.map(r=>`<div class="kv"><span>${r[1]}<br><span class="m">${FT[r[5]][0]}, ${FT[r[5]][1]}</span></span><b>${R(r[2])}<br><span class="m">${V(r[3])} ${NU[r[4]]}</span></b></div>`).join('')}</details>
   <button data-a="fechaori" class="sec" style="width:100%;margin-top:20px">Fechar</button>`;
